@@ -411,6 +411,74 @@ dialog::backdrop{background:rgba(1,4,9,.55)}
 .editor-loading-detail{color:var(--mut)}
 @keyframes editor-loading-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.editor-loading-spinner{animation:none}}
+body.no-document .hd .fn,body.no-document .hd .end,body.no-document #doctabs,body.no-document .tb,body.no-document #workspace,body.no-document .st{display:none!important}
+.start-screen{position:relative;isolation:isolate;display:flex;flex:1;min-height:0;overflow:auto;justify-content:center;padding:clamp(32px,6vh,68px) clamp(20px,5vw,56px);background:var(--bg);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+body:not(.no-document) .start-screen{display:none}
+.start-aurora,.start-grid{position:absolute;inset:0;z-index:0;pointer-events:none}
+.start-aurora{overflow:hidden}
+.start-aurora i{position:absolute;border-radius:50%;filter:blur(105px);opacity:.28}
+.start-aurora i:nth-child(1){width:520px;height:520px;left:-180px;top:-210px;background:#1d4ed8}
+.start-aurora i:nth-child(2){width:440px;height:440px;right:-130px;top:80px;background:#6d28d9;opacity:.2}
+.start-aurora i:nth-child(3){width:480px;height:340px;left:28%;bottom:-230px;background:#15803d;opacity:.17}
+.start-grid{background-image:linear-gradient(color-mix(in srgb,var(--bd) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--bd) 28%,transparent) 1px,transparent 1px);background-size:56px 56px;opacity:.38;-webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 10%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 20%,#000 10%,transparent 72%)}
+.start-content{position:relative;z-index:1;width:min(100%,1080px);margin:auto}
+.start-hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;margin-bottom:42px}
+.start-eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 16px;border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bg) 66%,transparent);color:var(--mut);font-size:13px;font-weight:600;backdrop-filter:blur(8px)}
+.start-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:start-pulse 2.4s ease-out infinite}
+@keyframes start-pulse{70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.start-title{max-width:12em;margin:24px 0 18px;font-size:clamp(38px,5.6vw,66px);line-height:1.02;letter-spacing:-.045em;font-weight:800;background:linear-gradient(180deg,var(--fg) 30%,var(--mut));-webkit-background-clip:text;background-clip:text;color:transparent}
+.start-description{max-width:34em;margin:0;color:var(--mut);font-size:18px;line-height:1.6}
+.start-stack{position:relative;height:310px}
+.start-sheet{position:absolute;left:50%;top:50%;width:205px;height:268px;border:1px solid rgba(255,255,255,.12);border-radius:16px}
+.start-sheet.back-a{background:linear-gradient(160deg,#1b2a52,#0f1730);transform:translate(-50%,-50%) translate(-72px,18px) rotate(-12deg)}
+.start-sheet.back-b{background:linear-gradient(160deg,#2b1f55,#150f30);transform:translate(-50%,-50%) translate(60px,10px) rotate(9deg)}
+.start-sheet.front{padding:24px 22px;background:#f5f7fb;box-shadow:0 30px 70px -20px rgba(79,140,255,.55),0 0 0 1px rgba(255,255,255,.4) inset;transform:translate(-50%,-50%) rotate(-2deg);animation:start-float 7s ease-in-out infinite}
+@keyframes start-float{50%{transform:translate(-50%,-52%) rotate(1deg)}}
+.start-sheet.front i{display:block;height:7px;margin-bottom:11px;border-radius:4px;background:#d3d9e6}
+.start-sheet.front i.title-line{width:60%;height:13px;margin-bottom:20px;background:#0b1220}
+.start-sheet.front i.wide{width:88%}.start-sheet.front i.long{width:94%}.start-sheet.front i.medium{width:70%}.start-sheet.front i.short{width:45%}
+.start-sheet.front em{position:absolute;right:-14px;bottom:-14px;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,#22a24f,var(--grn));color:#fff;font-size:28px;font-style:normal;font-weight:800;box-shadow:0 14px 30px -6px rgba(34,197,94,.6)}
+.start-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.start-action{position:relative;isolation:isolate;display:flex;min-height:156px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:24px;overflow:hidden;padding:22px;border:1px solid color-mix(in srgb,var(--bd) 72%,transparent);border-radius:22px;background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--fg);text-align:left;font:inherit;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .25s ease,border-color .25s ease;box-shadow:0 8px 30px rgba(1,4,9,.05)}
+.start-action::before{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(320px circle at var(--x,50%) var(--y,50%),rgba(120,160,255,.2),transparent 60%);content:"";opacity:0;transition:opacity .3s}
+.start-action>*{position:relative;z-index:1}
+.start-action:hover,.start-action:focus-visible{transform:translateY(-3px);border-color:color-mix(in srgb,var(--bd) 100%,transparent)}
+.start-action:hover::before,.start-action:focus-visible::before{opacity:1}
+.start-action:focus-visible,.recent-item:focus-visible,.recent-clear:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.start-action.primary{border-color:rgba(255,255,255,.25);background:linear-gradient(145deg,#22a24f,#15803d);color:#fff;box-shadow:0 18px 50px -12px rgba(34,197,94,.42)}
+.start-action.primary::before{background:radial-gradient(320px circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.28),transparent 60%)}
+.start-action-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(127,176,255,.18);border-radius:14px;background:rgba(79,140,255,.14);color:#7fb0ff}
+.start-action-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.start-action.primary .start-action-icon{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.2);color:#fff}
+.start-action-copy{display:grid;gap:5px}
+.start-action-copy strong{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.start-action-copy small{color:var(--mut);font-size:13px;line-height:1.45}
+.start-action.primary .start-action-copy small{color:rgba(255,255,255,.82)}
+.start-drop{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;padding:18px;border:1.5px dashed color-mix(in srgb,var(--bd) 75%,transparent);border-radius:18px;color:var(--mut);font-size:14px;transition:all .2s}
+.start-drop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.start-drop.over{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 10%,transparent);color:var(--fg)}
+.recent-section{margin-top:48px}
+.recent-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.recent-heading h2{font-size:22px;letter-spacing:-.02em}
+.recent-clear{padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.recent-clear:hover{color:var(--fg)}
+.recent-clear[hidden]{display:none}
+.recent-note,.recent-status{margin:6px 0 18px;color:var(--mut);font-size:13px}
+.recent-status:empty{display:none}
+.recent-status.error,#start-message.error{color:#d1242f}
+.recent-list{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.recent-item{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);border-radius:14px;background:color-mix(in srgb,var(--bg) 72%,transparent);color:var(--fg);text-align:left;font:inherit;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s}
+.recent-item:hover{background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.recent-pdf-badge{display:grid;place-items:center;flex:none;width:36px;height:42px;border:1px solid rgba(255,90,90,.2);border-radius:8px;background:rgba(255,90,90,.12);color:#ff8a8a;font-size:11px;font-weight:800}
+.recent-file-copy{display:grid;min-width:0;gap:2px}
+.recent-file-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+.recent-file-copy small{color:var(--mut);font-size:13px}
+.recent-choose{margin-left:auto;color:var(--ac);font-size:12px;font-weight:600;white-space:nowrap}
+.recent-empty{padding:28px;border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);border-radius:16px;background:color-mix(in srgb,var(--bg) 72%,transparent);color:var(--mut);font-size:14px;text-align:center}
+#start-message{margin-top:18px;color:var(--mut);font-size:13px}
+@media (max-width:820px){.start-hero{grid-template-columns:1fr;margin-bottom:32px}.start-stack{height:250px;order:-1;transform:scale(.8)}.start-actions{grid-template-columns:1fr}.start-action{min-height:0;flex-direction:row;align-items:center;gap:16px}.start-action-copy{margin-left:auto;flex:1}}
+@media (max-width:600px){.start-screen{padding:28px 20px}.start-hero{gap:4px}.start-stack{height:210px;transform:scale(.72)}.start-title{font-size:clamp(38px,12vw,56px)}.recent-section{margin-top:36px}.recent-choose{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.start-screen *{animation:none!important;transition:none!important}}
 @media (max-width:980px){.ws{--props-size:320px}}
 @media (max-width:720px){
   .ws{--thumb-size:min(78vw,220px);--props-size:min(88vw,360px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -427,28 +495,78 @@ dialog::backdrop{background:rgba(1,4,9,.55)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body class="no-document">
 <div class="editor-loading" id="editor-loading" role="status" aria-live="polite" aria-atomic="true">
   <div class="editor-loading-content">
     <span class="editor-loading-spinner" aria-hidden="true"></span>
     <strong class="editor-loading-title">Loading the editor</strong>
-    <span class="editor-loading-detail">Preparing your workspace…</span>
+    <span class="editor-loading-detail" id="editor-loading-detail">Preparing your workspace…</span>
   </div>
 </div>
 
 <header class="hd">
   <a class="logo" href="#" aria-label="Trexel PDF home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="m" width="28" height="28" rx="6"/><path class="t" d="M7.5 8.5h13M14 8.5V21" fill="none" stroke-width="3" stroke-linecap="square"/></svg><span class="nm">Trexel PDF<small>Web version</small></span></a>
-  <div class="fn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1.75C2 .78 2.78 0 3.75 0h6.59c.46 0 .9.18 1.23.51l2.92 2.92c.33.33.51.77.51 1.23v9.59A1.75 1.75 0 0 1 13.25 16H3.75A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .14.11.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.06V4.25c0 .14.11.25.25.25h2.69Z"/></svg><b class="mono" id="fname">sample-invoice.pdf</b><span class="badge" id="badge">Sample file</span></div>
+  <div class="fn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1.75C2 .78 2.78 0 3.75 0h6.59c.46 0 .9.18 1.23.51l2.92 2.92c.33.33.51.77.51 1.23v9.59A1.75 1.75 0 0 1 13.25 16H3.75A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .14.11.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.06V4.25c0 .14.11.25.25.25h2.69Z"/></svg><b class="mono" id="fname"></b><span class="badge" id="badge"></span></div>
   <div class="end">
     <button class="btn icon-action" id="snapshot-manager" type="button" aria-label="SnapShot manager" data-tooltip-title="SnapShot manager" data-tooltip-description="Manage saved PDF snapshots."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12v11H2zM5 5.5h6M5 8h6M5 10.5h3"/><path d="M11 10.5h2.5M12.25 9.25v2.5"/></svg></button>
     <button class="btn icon-action" id="open" type="button" aria-label="Open PDF" data-tooltip-title="Open PDF" data-tooltip-description="Choose a PDF file from your device to edit."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5V12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1H8L6.5 4H3a1 1 0 0 0-1 .5z"/></svg></button>
     <button class="btn primary" id="dl" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg><span class="lb">Download</span></button>
     <button class="btn tgl theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M18.2 10h-2M3.8 10h-2m14-5.8-1.4 1.4M5.6 14.4l-1.4 1.4m11.6 0-1.4-1.4M5.6 5.6 4.2 4.2"/></svg></button>
   </div>
-  <input type="file" id="file" accept="application/pdf" hidden>
+  <input type="file" id="file" accept="application/pdf,.pdf" hidden>
   <input type="file" id="mergefiles" accept="application/pdf" multiple hidden>
   <input type="file" id="image-file" accept="image/png,image/jpeg" hidden>
 </header>
+
+<section class="start-screen" id="start-screen" aria-labelledby="start-title">
+  <div class="start-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="start-grid" aria-hidden="true"></div>
+  <div class="start-content">
+    <div class="start-hero">
+      <div class="start-copy">
+        <div class="start-eyebrow"><span class="start-dot" aria-hidden="true"></span>Your private PDF workspace</div>
+        <h1 class="start-title" id="start-title">What would you like to work on?</h1>
+        <p class="start-description">Create a fresh document or open a PDF to get started. Your files stay on your device.</p>
+      </div>
+      <div class="start-stack" aria-hidden="true">
+        <div class="start-sheet back-a"></div>
+        <div class="start-sheet back-b"></div>
+        <div class="start-sheet front">
+          <i class="title-line"></i><i></i><i class="wide"></i><i class="long"></i>
+          <i class="medium"></i><i></i><i class="wide"></i><i class="short"></i><em>+</em>
+        </div>
+      </div>
+    </div>
+    <div class="start-actions" id="start-actions">
+      <button class="start-action primary" id="start-new" type="button">
+        <span class="start-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="start-action-copy"><strong>New PDF</strong><small>Start with a clean, blank page</small></span>
+      </button>
+      <button class="start-action" id="start-open" type="button">
+        <span class="start-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M12 12v5m-2-2 2 2 2-2"/></svg></span>
+        <span class="start-action-copy"><strong>Open a PDF</strong><small>Choose a file from your device</small></span>
+      </button>
+      <button class="start-action" id="start-recents" type="button">
+        <span class="start-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7L3.5 8.5"/><path d="M3.5 4.5v4h4M12 7v5l3 2"/></svg></span>
+        <span class="start-action-copy"><strong>Recents</strong><small>Find a PDF you opened before</small></span>
+      </button>
+    </div>
+    <div class="start-drop" id="start-drop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+      <span>Or drop a PDF anywhere here to open it</span>
+    </div>
+    <section class="recent-section" id="recent-section" aria-labelledby="recent-title">
+      <div class="recent-heading">
+        <h2 id="recent-title">Recent files</h2>
+        <button class="recent-clear" id="recent-clear" type="button" hidden>Clear list</button>
+      </div>
+      <p class="recent-note">Only file names and dates are remembered. To reopen a recent PDF, select its original file again.</p>
+      <p class="recent-status" id="recent-status" role="status" aria-live="polite"></p>
+      <div class="recent-list" id="recent-list"></div>
+    </section>
+    <p id="start-message" role="status" aria-live="polite" hidden></p>
+  </div>
+</section>
 
 <nav class="tabs" id="doctabs" role="tablist" aria-label="Open documents"></nav>
 
@@ -729,6 +847,11 @@ dialog::backdrop{background:rgba(1,4,9,.55)}
 <script>
 (function(){
 const $=i=>document.getElementById(i);
+function showEditorLoading(detail){
+  if(detail)$("editor-loading-detail").textContent=detail;
+  $("editor-loading").hidden=false;
+}
+function hideEditorLoading(){$("editor-loading").hidden=true}
 const root=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
 const eff=()=>root.dataset.theme||(mq.matches?"dark":"light");
 const sunIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M18.2 10h-2M3.8 10h-2m14-5.8-1.4 1.4M5.6 14.4l-1.4 1.4m11.6 0-1.4-1.4M5.6 5.6 4.2 4.2"/></svg>';
@@ -809,7 +932,7 @@ schedulePanelToggleHide();
 
 /* ---------- state ---------- */
 const BASE=0.945; // baseline offset as a fraction of font size
-const S={tool:"select",z:1,objs:[],sel:null,pages:[],bytes:null,demo:true,name:"sample-invoice.pdf",hist:["[]"],hi:0,nid:1,cur:{color:"#1f2328",size:14,sw:2,op:1,fontFamily:"Helvetica, Arial, sans-serif",fontFilePath:"",fontWeight:"",fontStyle:""},pg:0,signing:false,pendingImage:null};
+const S={tool:"select",z:1,objs:[],sel:null,pages:[],bytes:null,demo:false,name:"",hist:["[]"],hi:0,nid:1,cur:{color:"#1f2328",size:14,sw:2,op:1,fontFamily:"Helvetica, Arial, sans-serif",fontFilePath:"",fontWeight:"",fontStyle:""},pg:0,signing:false,pendingImage:null};
 const documents=[];let activeDocument=null,nextDocumentId=1,renderSequence=0,closingDocument=null;
 const MAX_VERSIONS=50,MAX_SIGNATURE_EVENTS=100;
 let localDbPromise=null;
@@ -1406,7 +1529,7 @@ function closeDocumentNow(doc){
   if(doc===activeDocument){
     activeDocument=null;
     if(documents.length)renderDocument(documents[Math.min(index,documents.length-1)]);
-    else loadDemo();
+    else showStartScreen();
   }else renderDocumentTabs();
 }
 function setCloseDialogBusy(busy){
@@ -2086,23 +2209,27 @@ function restoreCachedDocument(doc){
   renderDocumentTabs();ui();msg(S.demo?"Sample invoice loaded. Open another PDF with +.":doc.fontReport&&doc.fontReport.message||"Ready");
 }
 async function renderDocument(doc,run){
+  const wasEmpty=document.body.classList.contains("no-document");
+  if(wasEmpty)showEditorLoading("Opening "+doc.name+"…");
   activeDocument=doc;renderDocumentTabs();const sequence=++renderSequence;
   doc.originalName=doc.originalName||doc.name;
   doc.metadata=documentMetadata(doc.metadata);
   doc.originalMetadata=documentMetadata(doc.originalMetadata||doc.metadata);
-  await initializeDocumentHistory(doc);
-  if(sequence!==renderSequence)return;
-  if(!doc.openingStateSet){
-    doc.openingObjects=copyObjects(doc.objs||[]);
-    doc.openingRevision=doc.versionSequence||0;
-    doc.openingStateSet=true;
-  }
-  if(doc.rendered&&doc.pages&&doc.pageElements&&doc.thumbElements){
-    restoreCachedDocument(doc);return;
-  }
-  if(!run||run!==loadingRun)run=startLoading("Preparing document…");
-  reset(doc.name,doc.demo,doc.bytes);msg("Opening "+doc.name+"…");
   try{
+    await initializeDocumentHistory(doc);
+    if(sequence!==renderSequence)return false;
+    if(!doc.openingStateSet){
+      doc.openingObjects=copyObjects(doc.objs||[]);
+      doc.openingRevision=doc.versionSequence||0;
+      doc.openingStateSet=true;
+    }
+    if(doc.rendered&&doc.pages&&doc.pageElements&&doc.thumbElements){
+      restoreCachedDocument(doc);
+      document.body.classList.remove("no-document");hideEditorLoading();showStartMessage("");
+      return true;
+    }
+    if(!run||run!==loadingRun)run=startLoading("Preparing document…");
+    reset(doc.name,doc.demo,doc.bytes);msg("Opening "+doc.name+"…");
     await preloadImageAssets(doc.objs||[]);
     if(doc.demo)await renderDemoPages(sequence,run);
     else{
@@ -2115,23 +2242,108 @@ async function renderDocument(doc,run){
       }
       if(loaded.metadataError)doc.metadataError=loaded.metadataError;
     }
-    if(sequence!==renderSequence)return;
+    if(sequence!==renderSequence)return false;
     S.objs=JSON.parse(JSON.stringify(doc.objs||[]));S.hist=(doc.hist||["[]"]).slice();
     S.hi=Math.min(doc.hi||0,S.hist.length-1);S.nid=doc.nid||1;
     S.cur=Object.assign(S.cur,doc.cur||{});S.sel=null;S.pg=0;
     S.pages.forEach((_,i)=>drawObjs(i));
+    document.body.classList.remove("no-document");
     S.z=doc.z||1;ready(!doc.z);if(doc.pg)goPage(doc.pg);
     doc.rendered=true;renderDocumentTabs();saveActiveDocument();
+    hideEditorLoading();showStartMessage("");
     completeLoading(sequence,run);
     if(doc.historyError)msg(doc.historyError,true);
     else if(doc.fontReport&&doc.fontReport.message)msg(doc.fontReport.message);
-  }catch(err){if(sequence===renderSequence){hideLoading(run);msg(err.message||"Could not open this PDF.",true)}}
+    return true;
+  }catch(err){
+    if(sequence===renderSequence){
+      hideLoading(run);
+      if(wasEmpty){
+        const index=documents.indexOf(doc);if(index>=0)documents.splice(index,1);
+        activeDocument=null;document.body.classList.add("no-document");renderDocumentTabs();
+        hideEditorLoading();showStartMessage(err.message||"Could not open this PDF.",true);
+      }
+      msg(err.message||"Could not open this PDF.",true);
+    }
+    return false;
+  }
 }
 function ready(autoFit){
   if(autoFit)fit();else sizePages();
   curPage(0);$("pof").textContent="of "+S.pages.length;$("pin").max=S.pages.length;
   $("pin").value=1;$("pp").disabled=$("pn").disabled=S.pages.length<=1;
   stage.scrollTop=0;ui();msg(S.demo?"Sample invoice loaded. Open another PDF with +.":"Ready")
+}
+const RECENT_FILES_KEY="pp-recent-files",MAX_RECENT_FILES=8;
+function showStartMessage(text,error){
+  const message=$("start-message");message.textContent=text||"";message.hidden=!text;
+  message.classList.toggle("error",!!error);
+}
+function showStartScreen(message,error){
+  activeDocument=null;document.body.classList.add("no-document");
+  hideEditorLoading();showStartMessage(message,error);renderRecentFiles();msg("Ready");
+}
+function renderRecentFiles(){
+  const list=$("recent-list"),status=$("recent-status"),clear=$("recent-clear");
+  list.replaceChildren();status.textContent="";status.classList.remove("error");
+  let recents;
+  try{
+    const stored=JSON.parse(localStorage.getItem(RECENT_FILES_KEY)||"[]");
+    if(!Array.isArray(stored))throw new Error("Recent file data is invalid.");
+    recents=stored.filter(item=>item&&typeof item.name==="string"&&item.name.trim()&&typeof item.lastOpenedAt==="string")
+      .sort((a,b)=>String(b.lastOpenedAt).localeCompare(String(a.lastOpenedAt))).slice(0,MAX_RECENT_FILES);
+  }catch(err){
+    status.textContent="Could not read recent files from this browser: "+(err.message||err);
+    status.classList.add("error");clear.hidden=true;return;
+  }
+  clear.hidden=recents.length===0;
+  if(!recents.length){
+    const empty=document.createElement("div");empty.className="recent-empty";
+    empty.textContent="No recent files yet. Create a new PDF or open one to see it here.";
+    list.append(empty);return;
+  }
+  recents.forEach(item=>{
+    const button=document.createElement("button");button.type="button";button.className="recent-item";
+    button.setAttribute("aria-label","Choose the original file for "+item.name);
+    const badge=document.createElement("span");badge.className="recent-pdf-badge";badge.textContent="PDF";badge.setAttribute("aria-hidden","true");
+    const copy=document.createElement("span");copy.className="recent-file-copy";
+    const name=document.createElement("strong");name.textContent=item.name;
+    const date=document.createElement("small"),opened=new Date(item.lastOpenedAt);
+    date.textContent=Number.isNaN(opened.getTime())?"Recently opened":"Opened "+opened.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    const action=document.createElement("span");action.className="recent-choose";action.textContent="Choose file";
+    copy.append(name,date);button.append(badge,copy,action);button.onclick=()=>$("file").click();list.append(button);
+  });
+}
+function rememberRecentFile(name){
+  try{
+    const stored=JSON.parse(localStorage.getItem(RECENT_FILES_KEY)||"[]");
+    if(!Array.isArray(stored))throw new Error("Recent file data is invalid.");
+    const normalized=name.toLocaleLowerCase();
+    const recents=stored.filter(item=>item&&typeof item.name==="string"&&item.name.toLocaleLowerCase()!==normalized);
+    recents.unshift({name,lastOpenedAt:new Date().toISOString()});
+    localStorage.setItem(RECENT_FILES_KEY,JSON.stringify(recents.slice(0,MAX_RECENT_FILES)));
+    renderRecentFiles();
+  }catch(err){
+    const status=$("recent-status");status.textContent="Could not save this recent file: "+(err.message||err);
+    status.classList.add("error");
+  }
+}
+async function createNewPdf(){
+  try{
+    if(!window.PDFLib)throw new Error("PDF engine did not load. Check your connection.");
+    const pdf=await PDFLib.PDFDocument.create();pdf.addPage([612,792]);
+    const doc={id:nextDocumentId++,name:"Untitled.pdf",originalName:"Untitled.pdf",demo:false,bytes:new Uint8Array(await pdf.save()),objs:[],hist:["[]"],hi:0,nid:1,cur:null,z:0,pg:0,metadata:documentMetadata({title:"Untitled"}),originalMetadata:documentMetadata()};
+    documents.push(doc);
+    if(await renderDocument(doc))applyLaunchRequest();
+  }catch(err){showStartMessage("Could not create a new PDF: "+(err.message||err),true)}
+}
+function applyLaunchRequest(){
+  const action=launchParams.get("action"),requestedTool=launchParams.get("tool");
+  if(action==="fill-sign"){setTool("text");msg("Use Fill to add form text, or choose Sign to draw a signature.")}
+  else if(action==="batch")openBatchDialog();
+  else if(action==="merge")msg("Choose Merge to select the PDFs you want to join.");
+  else if(action==="split")openSplitDialog();
+  if(TOOLS.some(tool=>tool[0]===requestedTool))setTool(requestedTool);
 }
 async function loadDemo(){
   saveActiveDocument();
@@ -2140,14 +2352,25 @@ async function loadDemo(){
   documents.push(doc);await renderDocument(doc);
 }
 async function loadPdf(file){
+  const wasEmpty=!activeDocument,previousDocument=activeDocument;
+  if(wasEmpty)showEditorLoading("Opening "+file.name+"…");
   const run=startLoading("Reading "+file.name+"…");
+  let doc;
   try{
     const bytes=await readPdfFile(file,run);
     setLoadingProgress(35,"Preparing "+file.name+"…",run);
     saveActiveDocument();
-    const doc={id:nextDocumentId++,name:file.name,originalName:file.name,demo:false,bytes,objs:[],hist:["[]"],hi:0,nid:1,cur:null,z:0,pg:0,metadata:documentMetadata(),originalMetadata:documentMetadata(),metadataFromSource:true};
-    documents.push(doc);await renderDocument(doc,run);
-  }catch(err){hideLoading(run);msg(err.message||"Could not open this PDF.",true)}
+    doc={id:nextDocumentId++,name:file.name,originalName:file.name,demo:false,bytes,objs:[],hist:["[]"],hi:0,nid:1,cur:null,z:0,pg:0,metadata:documentMetadata(),originalMetadata:documentMetadata(),metadataFromSource:true};
+    documents.push(doc);
+    if(await renderDocument(doc,run)){rememberRecentFile(file.name);applyLaunchRequest()}
+  }catch(err){
+    hideLoading(run);
+    if(wasEmpty){
+      if(doc){const index=documents.indexOf(doc);if(index>=0)documents.splice(index,1)}
+      activeDocument=previousDocument;showStartScreen(err.message||"Could not open this PDF.",true);
+    }
+    msg(err.message||"Could not open this PDF.",true);
+  }
 }
 function readPdfFile(file,run){
   return new Promise((resolve,reject)=>{
@@ -2975,7 +3198,37 @@ async function prepareImage(file){
   }catch(err){msg("Could not insert image: "+(err.message||err),true);return false}
 }
 $("open").onclick=()=>$("file").click();
+$("start-new").onclick=createNewPdf;
+$("start-open").onclick=()=>$("file").click();
+$("start-recents").onclick=()=>$("recent-section").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+$("start-actions").querySelectorAll(".start-action").forEach(button=>{
+  button.addEventListener("pointermove",event=>{
+    const bounds=button.getBoundingClientRect();
+    button.style.setProperty("--x",event.clientX-bounds.left+"px");
+    button.style.setProperty("--y",event.clientY-bounds.top+"px");
+  });
+});
+$("recent-clear").onclick=()=>{
+  try{localStorage.removeItem(RECENT_FILES_KEY);renderRecentFiles()}
+  catch(err){const status=$("recent-status");status.textContent="Could not clear recent files: "+(err.message||err);status.classList.add("error")}
+};
 $("file").onchange=e=>{const f=e.target.files[0];if(f)loadPdf(f);e.target.value=""};
+const startDrop=$("start-drop");
+["dragenter","dragover"].forEach(name=>window.addEventListener(name,event=>{
+  if(!document.body.classList.contains("no-document")||!Array.from(event.dataTransfer&&event.dataTransfer.types||[]).includes("Files"))return;
+  event.preventDefault();startDrop.classList.add("over");
+}));
+["dragleave","drop"].forEach(name=>window.addEventListener(name,event=>{
+  if(!document.body.classList.contains("no-document"))return;
+  if(name==="drop"||!event.relatedTarget)startDrop.classList.remove("over");
+}));
+window.addEventListener("drop",event=>{
+  if(!document.body.classList.contains("no-document"))return;
+  const file=event.dataTransfer&&event.dataTransfer.files[0];if(!file)return;
+  event.preventDefault();
+  if(file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name)){showStartMessage("That isn't a PDF. Choose a .pdf file.",true);return}
+  loadPdf(file);
+});
 $("merge").onclick=()=>$("mergefiles").click();
 $("mergefiles").onchange=e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(files.length)mergePdfs(files)};
 $("fill").onclick=()=>{setTool("text");msg("Click a form field or page area to add text.")};
@@ -3162,14 +3415,7 @@ $("dl").onclick=()=>exportPdf();
 
 loadBundledFonts();
 const launchParams=new URLSearchParams(location.search);
-loadDemo().then(()=>{
-  const action=launchParams.get("action"),requestedTool=launchParams.get("tool");
-  if(action==="fill-sign"){setTool("text");msg("Use Fill to add form text, or choose Sign to draw a signature.")}
-  else if(action==="batch"){openBatchDialog()}
-  else if(action==="merge")msg("Choose Merge to select the PDFs you want to join.");
-  else if(action==="split")openSplitDialog();
-  if(TOOLS.some(tool=>tool[0]===requestedTool))setTool(requestedTool);
-}).catch(err=>{msg("Could not load the editor: "+(err.message||err),true)}).finally(()=>{$("editor-loading").hidden=true});
+renderRecentFiles();hideEditorLoading();
 })();
 </script>
 </body>
