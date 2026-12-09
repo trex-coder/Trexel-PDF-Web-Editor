@@ -71,6 +71,14 @@ module.exports = async function handler(req, res) {
       console.error("Gemini returned an unreadable response.", error);
       return res.status(502).json({ error: { message: "Gemini returned an unreadable response." } });
     }
+    if (!response.ok) {
+      const providerError = data && data.error;
+      const message = typeof providerError === "string"
+        ? providerError
+        : providerError && providerError.message || data && data.message || JSON.stringify(data);
+      console.error("Gemini API returned an error.", response.status, message);
+      return res.status(response.status).json({ error: { message } });
+    }
     return res.status(response.status).json(data);
   } catch (error) {
     console.error("Gemini request failed.", error);

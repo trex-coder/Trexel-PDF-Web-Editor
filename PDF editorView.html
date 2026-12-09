@@ -5253,7 +5253,8 @@ async function requestAiText(provider,model,key,mode,system,messages){
     let data={};
     try{data=await response.json()}catch(error){if(response.ok)throw new Error("The AI provider returned an unreadable response.")}
     if(!response.ok){
-      const detail=data.error&&(data.error.message||data.error.type)||response.statusText||"Request failed";
+      const providerError=data&&data.error;
+      const detail=typeof providerError==="string"?providerError:providerError&&(providerError.message||providerError.type)||data&&data.message||(data&&Object.keys(data).length?JSON.stringify(data):response.statusText||"Request failed");
       throw new Error("Provider request failed ("+response.status+"): "+detail);
     }
     let text="";
