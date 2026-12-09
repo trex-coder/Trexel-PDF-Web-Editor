@@ -403,6 +403,14 @@ dialog::backdrop{background:rgba(1,4,9,.55)}
 .st{display:flex;gap:16px;align-items:center;padding:4px 16px;border-top:1px solid var(--bd);background:var(--sub);font-size:12px;color:var(--mut);flex:none}
 .st .sp{margin-left:auto}
 #msg.err{color:#d1242f}
+.editor-loading{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:var(--bg);color:var(--fg)}
+.editor-loading[hidden]{display:none}
+.editor-loading-content{display:grid;justify-items:center;gap:14px;padding:24px;text-align:center}
+.editor-loading-spinner{width:36px;height:36px;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:editor-loading-spin .8s linear infinite}
+.editor-loading-title{font-size:18px;font-weight:600}
+.editor-loading-detail{color:var(--mut)}
+@keyframes editor-loading-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.editor-loading-spinner{animation:none}}
 @media (max-width:980px){.ws{--props-size:320px}}
 @media (max-width:720px){
   .ws{--thumb-size:min(78vw,220px);--props-size:min(88vw,360px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -420,6 +428,13 @@ dialog::backdrop{background:rgba(1,4,9,.55)}
 </style>
 </head>
 <body>
+<div class="editor-loading" id="editor-loading" role="status" aria-live="polite" aria-atomic="true">
+  <div class="editor-loading-content">
+    <span class="editor-loading-spinner" aria-hidden="true"></span>
+    <strong class="editor-loading-title">Loading the editor</strong>
+    <span class="editor-loading-detail">Preparing your workspace…</span>
+  </div>
+</div>
 
 <header class="hd">
   <a class="logo" href="#" aria-label="Trexel PDF home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="m" width="28" height="28" rx="6"/><path class="t" d="M7.5 8.5h13M14 8.5V21" fill="none" stroke-width="3" stroke-linecap="square"/></svg><span class="nm">Trexel PDF<small>Web version</small></span></a>
@@ -3154,7 +3169,7 @@ loadDemo().then(()=>{
   else if(action==="merge")msg("Choose Merge to select the PDFs you want to join.");
   else if(action==="split")openSplitDialog();
   if(TOOLS.some(tool=>tool[0]===requestedTool))setTool(requestedTool);
-});
+}).catch(err=>{msg("Could not load the editor: "+(err.message||err),true)}).finally(()=>{$("editor-loading").hidden=true});
 })();
 </script>
 </body>
