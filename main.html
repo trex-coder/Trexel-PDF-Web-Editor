@@ -175,7 +175,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 <section class="sec" id="top">
   <div class="wrap hero">
     <div>
-      <a class="pill" href="#pricing">Planned Premium: ₹100, one-time</a>
+      <a class="pill" href="#pricing">Planned Premium: ₹100/month</a>
       <h1>Replace visible text in any PDF.</h1>
       <p class="lead">Open a file, replace rendered text with a matching overlay, fill, sign, redact, merge, or split—all in your browser. Original PDF text may remain searchable.</p>
       <div class="row">
@@ -206,7 +206,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 
     <div id="pricing">
       <h2>Pick your plan</h2>
-      <p class="sub">Premium is planned as a one-time purchase, with no monthly subscription.</p>
+      <p class="sub">Premium is planned as a monthly subscription for ₹100/month.</p>
       <div class="pgrid" id="pgrid"></div>
     </div>
 
@@ -260,17 +260,17 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
   <div class="dh"><h2 id="pt">Confirm your purchase</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="db">
     <div class="rcpt">
-      <div class="rl"><span>Trexel PDF Premium</span><b>₹100</b></div>
-      <div class="rl"><span>Payment</span><span>One time</span></div>
-      <div class="rl"><span>Access</span><span>For life</span></div>
-      <div class="rl tot"><b>Total to pay</b><b>₹100</b></div>
+      <div class="rl"><span>Trexel PDF Premium</span><b>₹100/month</b></div>
+      <div class="rl"><span>Payment</span><span>Monthly</span></div>
+      <div class="rl"><span>Access</span><span>While subscribed</span></div>
+      <div class="rl tot"><b>Total to pay</b><b>₹100/month</b></div>
     </div>
     <p class="mut">Premium checkout is not connected, so no purchase can be made. Current local editor tools work without payment; cloud sync and password-protected exports are not available.</p>
     <p class="mut sm" id="pnote" hidden>Payments are not connected yet. Please check back soon.</p>
   </div>
   <div class="dfoot">
     <button class="btn" id="pcancel" type="button">Cancel</button>
-    <a class="btn primary" id="paygo" href="#" target="_blank" rel="noopener">Confirm and pay ₹100</a>
+    <a class="btn primary" id="paygo" href="#" target="_blank" rel="noopener">Confirm and pay ₹100/month</a>
   </div>
 </dialog>
 
@@ -324,7 +324,7 @@ const CHK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.78 4.22a.75.
 const yes=t=>'<li class="y">'+CHK+'<span>'+t+'</span></li>';
 $("pgrid").innerHTML=
  '<div class="plan"><div class="ph"><div class="pt"><h3>Free</h3></div><div class="pr">₹0</div><div class="ps">Free forever · no account needed</div></div><ul>'+yes("Replace visible text, insert images, merge, split, fill and sign")+yes("Open multiple PDFs in tabs")+yes("Batch replace text across open PDFs")+yes("Download edited PDFs")+'</ul><p class="note">Text replacement uses overlays; original PDF text may remain searchable. Local editor features work without an account.</p><a class="btn" href="PDF%20editorView.html">Start free</a></div>'+
- '<div class="plan pro"><div class="ph"><div class="pt"><h3>Premium</h3><span class="lbl">Coming soon</span></div><div class="pr">₹100</div><div class="ps">Checkout is not connected; no purchase can be made.</div></div><ul>'+yes("Local version history (up to 50 snapshots per PDF)")+yes("Browser-only signature activity log")+yes("Password-protected PDF export — coming soon")+yes("Cloud sync — requires a server")+'</ul><p class="note">Premium is unavailable. Local history and activity tools work without payment; the signature log is not tamper-proof. Password export and cloud sync are not implemented.</p><a class="btn primary prem" href="#">Get Premium</a></div>';
+ '<div class="plan pro"><div class="ph"><div class="pt"><h3>Premium</h3><span class="lbl">Coming soon</span></div><div class="pr">₹100</div><div class="ps">per month · checkout is not connected</div></div><ul>'+yes("Local version history (up to 50 snapshots per PDF)")+yes("Browser-only signature activity log")+yes("AI-powered PDF generation, agentic PDF modification, summaries, text extraction, and document Q&A — coming soon")+yes("Password-protected PDF export — coming soon")+yes("Cloud sync — requires a server")+'</ul><p class="note">Premium is unavailable. Local history and activity tools work without payment; the signature log is not tamper-proof. AI tools, password export, and cloud sync are not implemented.</p><a class="btn primary prem" href="#">Get Premium</a></div>';
 
 /* Dialog helpers */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
