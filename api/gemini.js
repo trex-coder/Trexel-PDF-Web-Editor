@@ -71,7 +71,21 @@ module.exports = async function handler(req, res) {
       mime_type: "application/json",
       schema: {
         type: "object",
-        properties: { summary: { type: "string" }, text: { type: "string" } },
+        properties: {
+          summary: { type: "string" },
+          text: { type: "string" },
+          formatting: {
+            type: "object",
+            properties: {
+              bold: { type: "boolean" }, italic: { type: "boolean" },
+              underline: { type: "boolean" }, strike: { type: "boolean" },
+              align: { type: "string", enum: ["left", "center", "right"] },
+              listStyle: { type: "string", enum: ["none", "bullet", "circle", "square", "dash", "check", "number", "letter", "roman"] },
+              listIndent: { type: "number" },
+              size: { type: "number" }, color: { type: "string" }, fontFamily: { type: "string" }
+            }
+          }
+        },
         required: ["summary", "text"]
       }
     };
