@@ -13,8 +13,22 @@ const SUPPORTED_MODELS = new Set([
 ]);
 
 module.exports = async function handler(req, res) {
+  if (req.method === "GET") {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: { message: "Gemini is not configured. Set GEMINI_API_KEY in Vercel environment variables." } });
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+        headers: { "x-goog-api-key": apiKey, "Accept": "application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok) return res.status(response.status).json(data);
+      return res.status(200).json(data);
+    } catch (error) {
+      return res.status(502).json({ error: { message: "Could not reach Gemini model discovery." } });
+    }
+  }
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: { message: "Method not allowed." } });
   }
 
