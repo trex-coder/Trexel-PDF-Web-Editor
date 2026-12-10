@@ -5782,15 +5782,25 @@ async function resolveAutoGeminiModel(request){
     }
   }
   const registered=AI_MODELS[request.provider]||[];
-  const ranked=[
-    ["gemini-4-carbon",100],["gemini-4-neon",96],["gemini-3.8-flash",92],["gemini-3.6-flash",88],
-    ["gemini-4-hydrogen",84],["gemini-3.5-flash-lite",80],["gemini-3.1-pro-preview",78],
-    ["gemini-3-flash-preview",74],["gemini-3.1-flash-lite",70],["gemini-2.5-flash-lite",60]
+  const freeRanked=[
+    ["gemini-3.8-flash",100],["gemini-3.6-flash",96],["gemini-4-hydrogen",92],
+    ["gemini-3.5-flash-lite",88],["gemini-3.1-flash-lite",84],["gemini-3-flash-preview",80],["gemini-2.5-flash-lite",76]
   ];
-  const candidates=ranked.map(([id,score])=>{const entry=registered.find(item=>item[0]===id);return entry&&available.includes(id)?{id,label:entry[1],score}:null}).filter(Boolean);
+  const paidRanked=[
+    ["gemini-4-carbon",100],["gemini-4-neon",96],["gemini-3.1-pro-preview",92]
+  ];
+  const availableCandidates=(ranked,tier)=>ranked.map(([id,score])=>{
+    const entry=registered.find(item=>item[0]===id);
+    return entry&&available.includes(id)?{id,label:entry[1],score,tier}:null;
+  }).filter(Boolean);
+  const candidates=availableCandidates(freeRanked,"Free")
+    .concat(availableCandidates(paidRanked,"Paid"));
   if(!candidates.length)throw new Error("No compatible Gemini text model is available for this API key.");
-  candidates.sort((a,b)=>b.score-a.score);
-  const selected=candidates[0];const result={key:cacheKey,id:selected.id,label:selected.label};
+  candidates.sort((a,b)=>{
+    if(a.tier!==b.tier)return a.tier=== "Free"?-1:1;
+    return b.score-a.score;
+  });
+  const selected=candidates[0];const result={key:cacheKey,id:selected.id,label:selected.label+" · "+selected.tier,tier:selected.tier};
   aiAutoModelCache=result;$("ai-active-model").textContent="Auto · "+selected.label;return result;
 }
 async function executeAiRequest(request,retry){
