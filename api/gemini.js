@@ -1,5 +1,9 @@
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const SUPPORTED_MODEL = "gemini-3.5-flash-lite";
+const SUPPORTED_MODELS = new Set([
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen"
+]);
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -13,7 +17,7 @@ module.exports = async function handler(req, res) {
   }
 
   const { model, mode, system, messages } = req.body || {};
-  if (model !== SUPPORTED_MODEL) {
+  if (!SUPPORTED_MODELS.has(model)) {
     return res.status(400).json({ error: { message: "Unsupported Gemini model." } });
   }
   if (!["ask", "edit", "agent"].includes(mode) || typeof system !== "string" || !Array.isArray(messages)) {
