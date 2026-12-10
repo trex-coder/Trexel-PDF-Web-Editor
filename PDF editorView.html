@@ -5762,7 +5762,12 @@ async function replaceWithAiGeneratedPdf(){
   finally{syncAiInsertState()}
 }
 $("ai-generate-pdf").onclick=replaceWithAiGeneratedPdf;
-async function resolveAutoGeminiModel(request){
+function isGeminiModelSpike(error){
+  const status=Number(error&&error.status||error&&error.statusCode||0);
+  const text=String(error&&error.message||error&&error.detail||error||"").toLowerCase();
+  return status===408||status===429||status===500||status===502||status===503||status===504||/(?:\(|\b)(408|429|500|502|503|504)(?:\)|\b)/.test(text)||/rate.?limit|quota|resource.?exhausted|overload|temporarily unavailable|service unavailable|gateway timeout|too many requests|high.?traffic|model.*(busy|unavailable)/i.test(text);
+}
+async function resolveAutoGeminiModelCandidates(request){
   if(request.model!== "__auto__")return {id:request.model,label:"Selected model"};
   const cacheKey=request.provider+"|"+(request.provider=== "gemini"?"project":request.key);
   if(aiAutoModelCache&&aiAutoModelCache.key===cacheKey)return aiAutoModelCache;
@@ -5800,18 +5805,51 @@ async function resolveAutoGeminiModel(request){
     if(a.tier!==b.tier)return a.tier=== "Free"?-1:1;
     return b.score-a.score;
   });
-  const selected=candidates[0];const result={key:cacheKey,id:selected.id,label:selected.label+" · "+selected.tier,tier:selected.tier};
-  aiAutoModelCache=result;$("ai-active-model").textContent="Auto · "+selected.label;return result;
+  return{key:cacheKey,candidates};
+}
+async function resolveAutoGeminiModel(request){
+  if(request.model!== "__auto__")return {id:request.model,label:"Selected model",candidates:[{id:request.model,label:"Selected model",tier:"Selected"}]};
+  const discovered=await resolveAutoGeminiModelCandidates(request);
+  const cached=aiAutoModelCache&&aiAutoModelCache.key===discovered.key?aiAutoModelCache:null;
+  if(cached){
+    const cachedIndex=discovered.candidates.findIndex(candidate=>candidate.id===cached.id);
+    if(cachedIndex>0)discovered.candidates.unshift(...discovered.candidates.splice(cachedIndex,1));
+  }
+  const selected=discovered.candidates[0];const result={key:discovered.key,id:selected.id,label:selected.label+" · "+selected.tier,tier:selected.tier,candidates:discovered.candidates};
+  aiAutoModelCache=result;$("ai-active-model").textContent="Auto · "+result.label;return result;
 }
 async function executeAiRequest(request,retry){
   setAiBusyState(true);showAiThinking();setAiStatus(retry?"Retrying the AI request…":"AI is thinking…");
   try{
+    let selected=null;
     if(request.model=== "__auto__"){
       showAiThinking();setAiStatus("Selecting the best available Gemini model…");
-      const selected=await resolveAutoGeminiModel(request);request.model=selected.id;
+      selected=await resolveAutoGeminiModel(request);request.model=selected.id;
       $("ai-active-model").textContent="Auto · "+selected.label;
     }
-    const response=await requestAiText(request.provider,request.model,request.key,request.mode,request.system,request.messages);
+    let response;
+    if(request.provider=== "gemini"||request.provider=== "gemini-manual"){
+      const candidates=selected&&selected.candidates?selected.candidates:[{id:request.model,label:selected&&selected.label?selected.label:"Selected model",tier:"Selected"}];
+      let lastError=null;
+      for(let index=0;index<candidates.length;index++){
+        const candidate=candidates[index];
+        try{
+          setAiStatus(index?"Previous model overloaded; switching to "+candidate.label+"…":"AI is thinking…");
+          response=await requestAiText(request.provider,candidate.id,request.key,request.mode,request.system,request.messages);
+          request.model=candidate.id;
+          aiAutoModelCache={key:selected&&selected.key?selected.key:request.provider+"|"+(request.provider=== "gemini"?"project":request.key),id:candidate.id,label:candidate.label+" · "+candidate.tier,tier:candidate.tier,candidates};
+          $("ai-active-model").textContent="Auto · "+candidate.label+" · "+candidate.tier;
+          break;
+        }catch(error){
+          lastError=error;
+          if(index<candidates.length-1&&isGeminiModelSpike(error))continue;
+          throw error;
+        }
+      }
+      if(!response&&lastError)throw lastError;
+    }else{
+      response=await requestAiText(request.provider,request.model,request.key,request.mode,request.system,request.messages);
+    }
     const assistantResponse=request.drafting?response:formatAiAnswer(response);
     aiConversation.push({role:"user",content:request.prompt},{role:"assistant",content:assistantResponse});
     aiConversation=aiConversation.slice(-10);aiLastFailedRequest=null;
