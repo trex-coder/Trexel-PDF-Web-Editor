@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "fundraising": {
+      "raisedTotal": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true"
+      }
+    }
+  }
+}

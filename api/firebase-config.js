@@ -25,6 +25,34 @@ module.exports = async function handler(req, res) {
     firebaseConfig.measurementId = process.env.FIREBASE_MEASUREMENT_ID;
   }
 
+  if (process.env.FIREBASE_DATABASE_URL) {
+    let databaseUrl;
+    try {
+      databaseUrl = new URL(process.env.FIREBASE_DATABASE_URL);
+    } catch (error) {
+      return res.status(500).json({
+        error: { message: "FIREBASE_DATABASE_URL is invalid." }
+      });
+    }
+
+    const host = databaseUrl.hostname.toLowerCase();
+    if (
+      databaseUrl.protocol !== "https:" ||
+      databaseUrl.username ||
+      databaseUrl.password ||
+      databaseUrl.port ||
+      databaseUrl.pathname !== "/" ||
+      databaseUrl.search ||
+      databaseUrl.hash ||
+      !(host.endsWith(".firebaseio.com") || host.endsWith(".firebasedatabase.app"))
+    ) {
+      return res.status(500).json({
+        error: { message: "FIREBASE_DATABASE_URL must be an HTTPS Firebase Realtime Database URL." }
+      });
+    }
+    firebaseConfig.databaseURL = databaseUrl.toString().replace(/\/+$/, "");
+  }
+
   if (missing.length) {
     return res.status(500).json({
       error: {
