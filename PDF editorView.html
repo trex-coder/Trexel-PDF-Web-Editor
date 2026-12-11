@@ -1679,6 +1679,7 @@ const $=i=>document.getElementById(i);
 const accountWrap=$("account-menu-wrap"),accountTrigger=$("account-trigger"),accountMenu=$("account-menu");
 let accountAuth=null,accountMenuBusy=false;
 let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false;
+const DEFAULT_FIREBASE_DATABASE_URL="https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
 function setAccountMenuOpen(open){
   accountMenu.hidden=!open;
   accountTrigger.setAttribute("aria-expanded",String(open));
@@ -1747,6 +1748,7 @@ async function initializeFirebaseAccount(){
     throw new Error(detail&&detail.message||"Firebase account details are unavailable.");
   }
   if(!data.firebaseConfig)throw new Error("Firebase configuration is missing.");
+  if(!data.firebaseConfig.databaseURL)data.firebaseConfig.databaseURL=DEFAULT_FIREBASE_DATABASE_URL;
   if(!firebase.apps.length)firebase.initializeApp(data.firebaseConfig);
   if(data.firebaseConfig.databaseURL&&firebase.database)snapshotCloudDatabase=firebase.database();
   if(firebase.storage)snapshotCloudStorage=firebase.storage();

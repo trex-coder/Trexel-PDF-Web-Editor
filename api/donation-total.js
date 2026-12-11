@@ -1,4 +1,5 @@
 const TOTAL_PATH = "fundraising/raisedTotal";
+const DEFAULT_DATABASE_URL = "https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -6,7 +7,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: { message: "Method not allowed." } });
   }
 
-  const configuredUrl = process.env.FIREBASE_DATABASE_URL;
+  const configuredUrl = process.env.FIREBASE_DATABASE_URL || DEFAULT_DATABASE_URL;
   if (!configuredUrl) {
     return res.status(503).json({
       error: { message: "The Firebase Realtime Database URL is not configured." }

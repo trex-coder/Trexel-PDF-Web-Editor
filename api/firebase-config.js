@@ -6,6 +6,7 @@ const REQUIRED_CONFIG = {
   messagingSenderId: "FIREBASE_MESSAGING_SENDER_ID",
   appId: "FIREBASE_APP_ID"
 };
+const DEFAULT_DATABASE_URL = "https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -25,10 +26,11 @@ module.exports = async function handler(req, res) {
     firebaseConfig.measurementId = process.env.FIREBASE_MEASUREMENT_ID;
   }
 
-  if (process.env.FIREBASE_DATABASE_URL) {
+  const configuredDatabaseUrl = process.env.FIREBASE_DATABASE_URL || DEFAULT_DATABASE_URL;
+  if (configuredDatabaseUrl) {
     let databaseUrl;
     try {
-      databaseUrl = new URL(process.env.FIREBASE_DATABASE_URL);
+      databaseUrl = new URL(configuredDatabaseUrl);
     } catch (error) {
       return res.status(500).json({
         error: { message: "FIREBASE_DATABASE_URL is invalid." }
