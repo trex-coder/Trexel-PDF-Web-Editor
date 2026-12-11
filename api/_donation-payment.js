@@ -2,8 +2,9 @@ const admin = require("firebase-admin");
 const crypto = require("crypto");
 
 const DEFAULT_DATABASE_URL = "https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
-const SAFE_ORDER_ID = /^order_[A-Za-z0-9]+$/;
 const SAFE_PAYMENT_ID = /^pay_[A-Za-z0-9]+$/;
+const SAFE_PAYMENT_LINK_ID = /^plink_[A-Za-z0-9]+$/;
+const SAFE_REFERENCE_ID = /^[A-Za-z0-9_-]{1,40}$/;
 let servicesPromise = null;
 
 function httpError(status, message) {
@@ -19,6 +20,25 @@ function getRazorpayConfig() {
     throw httpError(503, "Donation checkout is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
   }
   return { keyId, keySecret };
+}
+
+function getDonationCallbackUrl() {
+  const configuredUrl = process.env.DONATION_CALLBACK_URL;
+  if (!configuredUrl) {
+    throw httpError(503, "Donation checkout requires DONATION_CALLBACK_URL in the server environment.");
+  }
+
+  let callbackUrl;
+  try {
+    callbackUrl = new URL(configuredUrl);
+  } catch (error) {
+    throw httpError(503, "DONATION_CALLBACK_URL must be a valid HTTPS URL.");
+  }
+  if (callbackUrl.protocol !== "https:" || callbackUrl.username || callbackUrl.password ||
+      callbackUrl.search || callbackUrl.hash) {
+    throw httpError(503, "DONATION_CALLBACK_URL must be an HTTPS URL without query parameters or credentials.");
+  }
+  return callbackUrl.toString();
 }
 
 function getFirebaseServices() {
@@ -138,24 +158,46 @@ async function createDonationOrder(req, res) {
       throw httpError(400, "Enter a whole-number donation amount of at least ₹1.");
     }
 
-    const receipt = "don_" + crypto.randomUUID().replace(/-/g, "");
-    const order = await razorpayRequest("POST", "/orders", {
+    const referenceId = crypto.randomUUID().replace(/-/g, "");
+    const link = await razorpayRequest("POST", "/payment_links/", {
       amount: amount * 100,
       currency: "INR",
-      receipt,
+      accept_partial: false,
+      reference_id: referenceId,
+      description: "Donation to Trexel PDF",
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      callback_url: getDonationCallbackUrl(),
+      callback_method: "get",
       notes: { userId: uid, purpose: "Trexel PDF donation" }
     });
-    if (!order || !SAFE_ORDER_ID.test(order.id) || order.amount !== amount * 100 || order.currency !== "INR") {
-      throw httpError(502, "Razorpay returned an invalid payment order.");
+    let checkoutUrl;
+    try {
+      checkoutUrl = new URL(link && link.short_url);
+    } catch (error) {
+      throw httpError(502, "Razorpay returned an invalid hosted checkout URL.");
     }
+    if (!link || !SAFE_PAYMENT_LINK_ID.test(link.id) || link.reference_id !== referenceId ||
+        link.amount !== amount * 100 || link.currency !== "INR" ||
+        checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "rzp.io") {
+      throw httpError(502, "Razorpay returned an invalid payment link.");
+    }
+
+    await services.database.ref("fundraising/donationLinks/" + referenceId).set({
+      paymentLinkId: link.id,
+      userId: uid,
+      amount,
+      status: "created",
+      createdAt: Date.now()
+    });
+
     return res.status(200).json({
-      keyId: getRazorpayConfig().keyId,
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency
+      checkoutUrl: checkoutUrl.toString(),
+      amount,
+      currency: "INR"
     });
   } catch (error) {
-    return sendError(res, error, "Could not create Razorpay donation order.");
+    return sendError(res, error, "Could not create Razorpay donation payment link.");
   }
 }
 
@@ -166,37 +208,34 @@ function signaturesMatch(secret, message, suppliedHex) {
   return supplied.length === expected.length && crypto.timingSafeEqual(expected, supplied);
 }
 
-async function getCapturedPayment(orderId, paymentId, uid) {
-  if (typeof orderId !== "string" || !SAFE_ORDER_ID.test(orderId) ||
+async function getCapturedPaymentLink(database, paymentLinkId, referenceId, paymentId) {
+  if (typeof paymentLinkId !== "string" || !SAFE_PAYMENT_LINK_ID.test(paymentLinkId) ||
+      typeof referenceId !== "string" || !SAFE_REFERENCE_ID.test(referenceId) ||
       typeof paymentId !== "string" || !SAFE_PAYMENT_ID.test(paymentId)) {
     throw httpError(400, "The payment identifiers are invalid.");
   }
 
-  const order = await razorpayRequest("GET", "/orders/" + encodeURIComponent(orderId));
-  if (!order || order.id !== orderId || order.currency !== "INR" ||
-      !order.notes || order.notes.userId !== uid) {
-    throw httpError(403, "This payment order does not belong to your account.");
+  const reference = await database.ref("fundraising/donationLinks/" + referenceId).once("value");
+  const donationRecord = reference.val();
+  if (!donationRecord || donationRecord.paymentLinkId !== paymentLinkId ||
+      !Number.isSafeInteger(donationRecord.amount) || donationRecord.amount < 1) {
+    throw httpError(403, "This payment link does not match a pending donation.");
   }
 
-  let payment = await razorpayRequest("GET", "/payments/" + encodeURIComponent(paymentId));
-  if (!payment || payment.id !== paymentId || payment.order_id !== orderId ||
-      !Number.isSafeInteger(payment.amount) || payment.amount % 100 !== 0 ||
-      payment.amount !== order.amount || payment.currency !== "INR") {
-    throw httpError(400, "The payment details do not match this donation.");
+  const expectedAmount = donationRecord.amount * 100;
+  const link = await razorpayRequest("GET", "/payment_links/" + encodeURIComponent(paymentLinkId));
+  if (!link || link.id !== paymentLinkId || link.reference_id !== referenceId ||
+      link.status !== "paid" || link.amount !== expectedAmount || link.amount_paid !== expectedAmount ||
+      link.currency !== "INR" || typeof link.order_id !== "string") {
+    throw httpError(409, "The payment link has not been paid in full.");
   }
 
-  if (payment.status === "authorized") {
-    payment = await razorpayRequest("POST", "/payments/" + encodeURIComponent(paymentId) + "/capture", {
-      amount: order.amount,
-      currency: "INR"
-    });
+  const payment = await razorpayRequest("GET", "/payments/" + encodeURIComponent(paymentId));
+  if (!payment || payment.id !== paymentId || payment.order_id !== link.order_id ||
+      payment.status !== "captured" || payment.amount !== expectedAmount || payment.currency !== "INR") {
+    throw httpError(409, "The payment has not been captured for this donation.");
   }
-  if (!payment || payment.status !== "captured" || payment.order_id !== orderId ||
-      !Number.isSafeInteger(payment.amount) || payment.amount % 100 !== 0 ||
-      payment.amount !== order.amount || payment.currency !== "INR") {
-    throw httpError(409, "The payment has not been captured yet. Please check again shortly.");
-  }
-  return { orderId, paymentId, amount: payment.amount / 100 };
+  return { paymentLinkId, referenceId, paymentId, amount: donationRecord.amount };
 }
 
 async function recordDonation(database, donation) {
@@ -243,24 +282,35 @@ async function verifyDonationPayment(req, res) {
   }
 
   try {
-    const services = await getFirebaseServices();
-    const uid = await authorize(req, services.auth);
     const body = parseJsonBody(req);
-    const orderId = body.razorpay_order_id;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw httpError(400, "The payment verification details are invalid.");
+    }
+    const paymentLinkId = body.razorpay_payment_link_id;
+    const referenceId = body.razorpay_payment_link_reference_id;
+    const status = body.razorpay_payment_link_status;
     const paymentId = body.razorpay_payment_id;
     const signature = body.razorpay_signature;
     const { keySecret } = getRazorpayConfig();
-    if (typeof orderId !== "string" || !SAFE_ORDER_ID.test(orderId) ||
-        typeof paymentId !== "string" || !SAFE_PAYMENT_ID.test(paymentId) ||
-        !signaturesMatch(keySecret, orderId + "|" + paymentId, signature)) {
+    const signaturePayload = [paymentLinkId, referenceId, status, paymentId].join("|");
+    if (typeof paymentLinkId !== "string" || !SAFE_PAYMENT_LINK_ID.test(paymentLinkId) ||
+        typeof referenceId !== "string" || !SAFE_REFERENCE_ID.test(referenceId) ||
+        status !== "paid" || typeof paymentId !== "string" || !SAFE_PAYMENT_ID.test(paymentId) ||
+        !signaturesMatch(keySecret, signaturePayload, signature)) {
       throw httpError(400, "Razorpay could not verify this payment. No donation was recorded.");
     }
 
-    const donation = await getCapturedPayment(orderId, paymentId, uid);
+    const services = await getFirebaseServices();
+    const donation = await getCapturedPaymentLink(services.database, paymentLinkId, referenceId, paymentId);
     const raisedTotal = await recordDonation(services.database, donation);
-    return res.status(200).json({ verified: true, raisedTotal });
+    await services.database.ref("fundraising/donationLinks/" + referenceId).update({
+      status: "paid",
+      paymentId,
+      paidAt: Date.now()
+    });
+    return res.status(200).json({ verified: true, raisedTotal, amount: donation.amount });
   } catch (error) {
-    return sendError(res, error, "Could not verify Razorpay donation.");
+    return sendError(res, error, "Could not verify Razorpay donation payment link.");
   }
 }
 
@@ -309,20 +359,30 @@ async function handleDonationWebhook(req, res) {
     } catch (error) {
       throw httpError(400, "The Razorpay webhook body is not valid JSON.");
     }
-    if (event.event !== "payment.captured") return res.status(200).json({ received: true });
+    if (!event || typeof event !== "object" || Array.isArray(event)) {
+      throw httpError(400, "The Razorpay webhook body is invalid.");
+    }
+    if (event.event !== "payment_link.paid") return res.status(200).json({ received: true });
 
-    const entity = event.payload && event.payload.payment && event.payload.payment.entity;
-    if (!entity || typeof entity.order_id !== "string" || !SAFE_ORDER_ID.test(entity.order_id) ||
-        typeof entity.id !== "string" || !SAFE_PAYMENT_ID.test(entity.id)) {
-      throw httpError(400, "The captured payment details are invalid.");
+    const paymentLink = event.payload && event.payload.payment_link && event.payload.payment_link.entity;
+    const payment = event.payload && event.payload.payment && event.payload.payment.entity;
+    if (!paymentLink || !payment || !SAFE_PAYMENT_LINK_ID.test(paymentLink.id) ||
+        !SAFE_REFERENCE_ID.test(paymentLink.reference_id) || !SAFE_PAYMENT_ID.test(payment.id)) {
+      throw httpError(400, "The paid payment link details are invalid.");
     }
     const services = await getFirebaseServices();
-    const order = await razorpayRequest("GET", "/orders/" + encodeURIComponent(entity.order_id));
-    if (!order || !order.notes || typeof order.notes.userId !== "string") {
-      throw httpError(400, "The donation order could not be verified.");
-    }
-    const donation = await getCapturedPayment(entity.order_id, entity.id, order.notes.userId);
+    const donation = await getCapturedPaymentLink(
+      services.database,
+      paymentLink.id,
+      paymentLink.reference_id,
+      payment.id
+    );
     const raisedTotal = await recordDonation(services.database, donation);
+    await services.database.ref("fundraising/donationLinks/" + donation.referenceId).update({
+      status: "paid",
+      paymentId: donation.paymentId,
+      paidAt: Date.now()
+    });
     return res.status(200).json({ received: true, raisedTotal });
   } catch (error) {
     return sendError(res, error, "Could not process Razorpay donation webhook.");
