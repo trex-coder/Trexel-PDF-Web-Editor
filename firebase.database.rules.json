@@ -6,10 +6,21 @@
         ".write": false
       }
     },
+    "snapshotConfig": {
+      ".read": "auth != null && auth.token.email_verified === true",
+      ".write": false
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true",
-        ".write": false
+        ".write": false,
+        "snapshots": {
+          ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true",
+          ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true",
+          "$snapshotId": {
+            ".validate": "!newData.exists() || (newData.child('documentKey').isString() && newData.child('documentKey').val().length <= 256 && newData.child('revision').isNumber() && newData.child('revision').val() > 0 && newData.child('createdAt').isString())"
+          }
+        }
       }
     }
   }

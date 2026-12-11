@@ -1,34 +1,38 @@
 # Cloud snapshot quota setup
 
-Cloud snapshot writes are handled by the Vercel API so users cannot bypass the per-account quota with direct Firebase writes.
+Cloud snapshots use the Firebase client SDK directly. No Firebase service-account secret or server-side snapshot API is required.
 
-## Vercel environment
+Snapshot history is cloud-only and requires a verified Firebase account. Existing browser-stored snapshot history is cleared by the editor; new snapshots are held in memory only until their cloud upload succeeds. Keep the editor open if an upload is pending.
 
-Configure these server environment variables:
+## Firebase client configuration
 
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: the Firebase service-account JSON, stored as a Vercel secret. Do not put this value in client-side configuration.
-- `FIREBASE_STORAGE_BUCKET`: the project's Cloud Storage bucket name.
+The app's `/api/firebase-config` endpoint reads the Firebase web configuration from Vercel environment variables. Configure:
+
+- `FIREBASE_API_KEY`
+- `FIREBASE_AUTH_DOMAIN`
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_STORAGE_BUCKET`
+- `FIREBASE_MESSAGING_SENDER_ID`
+- `FIREBASE_APP_ID`
 - `FIREBASE_DATABASE_URL`: optional; defaults to the Trexel Realtime Database URL already used by the app.
 
-The service account needs Firebase Authentication token verification, Realtime Database read/write, and Cloud Storage object read/write permissions.
+## Deploy Firebase security rules
 
-## Deploy Firebase security settings
+Deploy `firebase.database.rules.json` and `firebase.storage.rules`. These rules allow only verified users to read and write snapshots under their own UID, and limit each uploaded image to 10 MB in PNG or JPEG format.
 
-Deploy `firebase.database.rules.json` and `firebase.storage.rules`. The database rules keep snapshot reads private to the verified owner and block client writes. Storage rules block direct client writes; the API uses short-lived signed upload URLs.
-
-Apply the bucket CORS policy in `firebase.storage.cors.json` to the Firebase Storage bucket so the browser can upload to those signed URLs. For example, with Google Cloud CLI:
+If browser uploads are blocked by CORS, apply `firebase.storage.cors.json` to the bucket:
 
 ```text
 gcloud storage buckets update gs://YOUR_STORAGE_BUCKET --cors-file=firebase.storage.cors.json
 ```
 
-## Edit account limits
+## Configure account limits
 
 In Firebase Realtime Database, set:
 
 - `/snapshotConfig/limits/freeBytes` to `250000000` for 250 MB.
 - `/snapshotConfig/limits/paidBytes` to `500000000000` for 500 GB.
 
-If either value is absent, the default above is used. Values are decimal bytes. Paid access is not implemented yet, so all accounts currently use `freeBytes`; the paid value is dormant until trusted paid-entitlement checks exist.
+If either value is absent, the default above is used. Values are decimal bytes. Paid access is not implemented yet, so all accounts currently use `freeBytes`; the paid value is dormant until paid-entitlement checks exist.
 
-If you lower the active limit below an account's current usage, its next sync prunes the oldest snapshots until it fits. The API also keeps at most 50 snapshots per PDF. Original PDF files are not uploaded.
+The client prunes oldest snapshots to fit the configured limit and keeps at most 50 per PDF. Since uploads are direct from the client, these quota and retention limits are best-effort and can be bypassed by a modified client; Firebase rules still isolate each user's data. Original PDF files are not uploaded.
