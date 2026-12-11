@@ -43,7 +43,7 @@
       </div>
 
       <div class="td-meta"><span id="td-percent">0% of our goal</span><span id="td-remaining">₹1,00,000 to go</span></div>
-      <p class="td-live-status" id="td-live-status" role="status" aria-live="polite">Loading live raised total…</p>
+      <p class="td-live-status" id="td-live-status" role="status" aria-live="polite" hidden></p>
     </section>
 
     <!-- Goals -->
@@ -133,7 +133,7 @@
 
       position: relative; box-sizing: border-box;
       display: flex; flex-direction: column;
-      width: 620px; max-width: calc(100vw - 32px); max-height: min(84svh, 780px); overflow: hidden;
+      width: 640px; max-width: calc(100vw - 32px); max-height: min(84svh, 780px); overflow: hidden;
       border-radius: 28px; color: var(--text);
       font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
       border: 1.5px solid transparent;
@@ -219,6 +219,7 @@
     .td-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--muted); }
     .td-meta span:last-child { color: #c4cddb; }
     .td-live-status { margin: 8px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); }
+    .td-live-status[hidden] { display: none; }
     .td-checkout-note { position: relative; z-index: 1; margin: 0; padding: 0 30px 16px; color: #ffd166; font-size: 13px; }
     .td-checkout-note[hidden] { display: none; }
 

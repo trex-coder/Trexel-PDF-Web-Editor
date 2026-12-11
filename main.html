@@ -172,7 +172,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 @media (max-width:720px){.nav{display:none}}
 @media (max-width:480px){.grid{grid-template-columns:1fr}.ext{display:none}.in{padding:12px 16px}.account-trigger{max-width:142px;padding:3px 6px}.account-label{max-width:72px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-#dlg.donation-host{width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:0;overflow:visible;border:0;border-radius:28px;background:transparent;box-shadow:none}
+#dlg.donation-host{width:min(640px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:0;overflow:visible;border:0;border-radius:28px;background:transparent;box-shadow:none}
 #dlg.donation-host:not([open]){display:none}
 #dlg.donation-host[open]{display:flex;align-items:center;justify-content:center}
 #dlg.donation-host::backdrop{background:rgba(1,4,9,.72);backdrop-filter:blur(4px)}
@@ -419,7 +419,7 @@ function renderRaisedTotal(component,total){
 }
 async function loadRaisedTotal(component){
   const status=component.querySelector("#td-live-status");
-  status.textContent="Loading live raised total…";
+  status.hidden=true;
   status.dataset.error="false";
   try{
     const response=await fetch("/api/donation-total",{headers:{"Accept":"application/json"}});
@@ -428,10 +428,10 @@ async function loadRaisedTotal(component){
     if(!response.ok)throw new Error(data&&data.error&&data.error.message||"Could not load the live raised total.");
     if(!Number.isSafeInteger(data&&data.raisedTotal)||data.raisedTotal<0)throw new Error("The Firebase raised total is invalid.");
     renderRaisedTotal(component,data.raisedTotal);
-    status.textContent="Live total from Firebase Realtime Database.";
   }catch(error){
     console.error("Could not load the Firebase raised total.",error);
     status.textContent=error&&error.message||"Could not load the live raised total.";
+    status.hidden=false;
     status.dataset.error="true";
   }
 }
