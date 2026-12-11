@@ -1707,11 +1707,21 @@ $("account-logout").addEventListener("click",async()=>{
   if(!accountAuth||accountMenuBusy)return;
   accountMenuBusy=true;$("account-logout").disabled=true;$("account-menu-status").hidden=true;
   try{
+    saveActiveDocument();
+    const changedDocuments=documents.filter(documentHasUnsavedChanges);
+    for(let i=0;i<changedDocuments.length;i++){
+      $("account-menu-status").textContent="Saving changes for "+changedDocuments[i].name+"…";
+      $("account-menu-status").hidden=false;
+      await saveDocumentStateToBrowser(changedDocuments[i]);
+    }
+    $("account-menu-status").textContent="Signing out…";
+    $("account-menu-status").hidden=false;
     await accountAuth.signOut();
     setAccountMenuOpen(false);
+    location.href="main.html";
   }catch(error){
     console.error("Could not sign out of Firebase.",error);
-    $("account-menu-status").textContent=error&&error.message||"Could not sign out. Please try again.";
+    $("account-menu-status").textContent=error&&error.message||"Could not save your changes or sign out. Please try again.";
     $("account-menu-status").hidden=false;
   }finally{accountMenuBusy=false;$("account-logout").disabled=false}
 });
@@ -2775,6 +2785,7 @@ async function saveDocumentStateToBrowser(doc){
   const entry={id:doc.documentKey+":"+String(revision).padStart(6,"0"),documentKey:doc.documentKey,revision,createdAt,name:doc.name,label:"Saved before closing",objects:copyObjects(doc.objs)};
   await writeLocalRecord("versions",entry,MAX_VERSIONS);
   doc.versionSequence=revision;doc.versions=(doc.versions||[]).concat(entry).slice(-MAX_VERSIONS);
+  doc.openingObjects=copyObjects(doc.objs);doc.openingRevision=revision;doc.openingStateSet=true;
   if(doc===activeDocument)renderVersions();
 }
 async function discardDocumentChanges(doc){
