@@ -587,3 +587,7 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.config = { api: { bodyParser: { sizeLimit: "4mb" } } };
+module.exports.getServices = getServices;
+module.exports.authorize = authorize;
+module.exports.readLimits = readLimits;
+module.exports.readSnapshotEntries = readSnapshotEntries;
