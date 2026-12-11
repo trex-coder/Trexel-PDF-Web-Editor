@@ -1678,7 +1678,7 @@ body:not(.no-document) .start-screen{display:none}
 const $=i=>document.getElementById(i);
 const accountWrap=$("account-menu-wrap"),accountTrigger=$("account-trigger"),accountMenu=$("account-menu");
 let accountAuth=null,accountMenuBusy=false;
-let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false;
+let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false,snapshotCloudDatabaseError="",snapshotCloudStorageError="";
 const DEFAULT_FIREBASE_DATABASE_URL="https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
 function setAccountMenuOpen(open){
   accountMenu.hidden=!open;
@@ -1750,9 +1750,21 @@ async function initializeFirebaseAccount(){
   if(!data.firebaseConfig)throw new Error("Firebase configuration is missing.");
   if(!data.firebaseConfig.databaseURL)data.firebaseConfig.databaseURL=DEFAULT_FIREBASE_DATABASE_URL;
   if(!firebase.apps.length)firebase.initializeApp(data.firebaseConfig);
-  if(data.firebaseConfig.databaseURL&&firebase.database)snapshotCloudDatabase=firebase.database();
-  if(firebase.storage)snapshotCloudStorage=firebase.storage();
   accountAuth=firebase.auth();
+  try{
+    if(data.firebaseConfig.databaseURL&&firebase.database)snapshotCloudDatabase=firebase.database();
+    else snapshotCloudDatabaseError="Firebase Realtime Database is unavailable.";
+  }catch(error){
+    snapshotCloudDatabaseError=error&&error.message||"Firebase Realtime Database could not initialize.";
+    console.error("Could not initialize Firebase Realtime Database.",error);
+  }
+  try{
+    if(firebase.storage)snapshotCloudStorage=firebase.storage();
+    else snapshotCloudStorageError="Firebase Storage is unavailable.";
+  }catch(error){
+    snapshotCloudStorageError=error&&error.message||"Firebase Storage could not initialize.";
+    console.error("Could not initialize Firebase Storage.",error);
+  }
   accountAuth.onAuthStateChanged(user=>{
     updateSignedInAccount(user);
     setSnapshotCloudUser(user);
@@ -2535,12 +2547,12 @@ function setSnapshotCloudUser(user){
   }
   if(!snapshotCloudDatabase){
     refreshLoadedDocumentVersionCaches().catch(error=>console.error("Could not refresh local snapshot history.",error));
-    setSnapshotCloudStatus("Cloud snapshots unavailable: FIREBASE_DATABASE_URL is not configured.",true);
+    setSnapshotCloudStatus("Cloud snapshots unavailable: "+(snapshotCloudDatabaseError||"FIREBASE_DATABASE_URL is not configured."),true);
     return;
   }
   if(!snapshotCloudStorage){
     refreshLoadedDocumentVersionCaches().catch(error=>console.error("Could not refresh local snapshot history.",error));
-    setSnapshotCloudStatus("Cloud snapshots unavailable: Firebase Storage did not load.",true);
+    setSnapshotCloudStatus("Cloud snapshots unavailable: "+(snapshotCloudStorageError||"Firebase Storage did not load."),true);
     return;
   }
   const uid=user.uid;
