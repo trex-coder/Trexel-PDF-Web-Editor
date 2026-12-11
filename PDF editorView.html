@@ -565,6 +565,13 @@ body.view-only #stage .ol,body.view-only #stage .ol *{pointer-events:none!import
 .close-choice.discard:hover:not(:disabled){border-color:#cf222e;background:var(--del)}
 .close-error{margin:0;color:#d1242f;font-size:12px}
 .close-error[hidden]{display:none}
+.cloud-upload-toast{position:fixed;z-index:2147483647;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 32px));padding:13px 15px;border:1px solid var(--bd);border-radius:11px;background:var(--bg);color:var(--fg);box-shadow:0 12px 36px rgba(1,4,9,.35);transform:translateX(-50%);pointer-events:none}
+.cloud-upload-toast[hidden]{display:none}
+.cloud-upload-toast-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.cloud-upload-toast-head strong{color:var(--ac);font-variant-numeric:tabular-nums}
+.cloud-upload-toast-track{height:6px;margin:9px 0 6px;overflow:hidden;border-radius:999px;background:var(--sub)}
+.cloud-upload-toast-bar{width:0;height:100%;border-radius:inherit;background:var(--ac);transition:width .15s ease}
+.cloud-upload-toast-detail{display:block;color:var(--mut);font-size:11px;line-height:1.4}
 .snapshot-dialog{width:min(720px,94vw);max-height:none;padding:0;border:0;overflow:visible;background:transparent;box-shadow:none}
 .snapshot-manager-panel{position:relative;display:flex;flex-direction:column;width:100%;max-height:min(88vh,780px);overflow:hidden;border:1px solid color-mix(in srgb,var(--bd) 68%,transparent);border-radius:30px;background:linear-gradient(160deg,color-mix(in srgb,var(--sub) 88%,var(--ac) 12%),color-mix(in srgb,var(--bg) 94%,var(--bd) 6%));backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);box-shadow:0 40px 90px -20px rgba(1,4,9,.62),inset 0 1px 0 rgba(255,255,255,.2);opacity:0;transform:translateY(28px) scale(.93);transition:opacity .3s ease,transform .5s cubic-bezier(.34,1.45,.5,1)}
 .snapshot-manager-panel::before{content:"";position:absolute;z-index:1;top:0;left:12%;right:12%;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent)}
@@ -1586,6 +1593,11 @@ body.no-document .hd{display:none!important}
     <p class="close-error" id="close-error" role="alert" hidden></p>
   </div>
   <div class="dfoot"><button class="btn" id="close-cancel" type="button">Cancel</button></div>
+  <div class="cloud-upload-toast" id="cloud-upload-toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <div class="cloud-upload-toast-head"><strong id="cloud-upload-title">Preparing cloud upload…</strong><strong id="cloud-upload-percent">0%</strong></div>
+    <div class="cloud-upload-toast-track" id="cloud-upload-progress" role="progressbar" aria-label="Cloud document upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="cloud-upload-toast-bar" id="cloud-upload-bar"></div></div>
+    <small class="cloud-upload-toast-detail" id="cloud-upload-detail">Keep this editor open until the save finishes.</small>
+  </div>
 </dialog>
 
 <dialog id="snapshot-dialog" class="snapshot-dialog" aria-labelledby="snapshot-title">
@@ -3370,6 +3382,18 @@ function setCloseDialogBusy(busy){
   dialog.dataset.busy=busy?"true":"false";
   ["close-dialog-x","close-download","close-save-cloud","close-discard","close-cancel"].forEach(id=>$(id).disabled=busy);
 }
+function setCloudUploadProgress(percent,title,detail){
+  const value=Math.max(0,Math.min(100,Math.round(percent)));
+  $("cloud-upload-toast").hidden=false;
+  $("cloud-upload-title").textContent=title;
+  $("cloud-upload-percent").textContent=value+"%";
+  $("cloud-upload-bar").style.width=value+"%";
+  $("cloud-upload-progress").setAttribute("aria-valuenow",value);
+  $("cloud-upload-detail").textContent=detail;
+}
+function hideCloudUploadProgress(){
+  $("cloud-upload-toast").hidden=true;
+}
 async function cloudDocumentRequest(url,options={},user=snapshotCloudUser){
   if(!user||!user.emailVerified)throw new Error("Sign in with a verified email before saving or opening cloud documents.");
   const headers=new Headers(options.headers||{});
@@ -3383,12 +3407,24 @@ async function cloudDocumentRequest(url,options={},user=snapshotCloudUser){
   if(!response.ok)throw new Error(data&&data.error&&data.error.message||"The cloud document request failed.");
   return data;
 }
-async function uploadCloudDocumentFile(upload,file,name){
+async function uploadCloudDocumentFile(upload,file,name,onProgress){
   const form=new FormData();
   Object.entries(upload.fields||{}).forEach(([key,value])=>form.append(key,value));
   form.append("file",file,name);
-  const response=await fetch(upload.url,{method:"POST",body:form});
-  if(!response.ok)throw new Error("A cloud document file could not be uploaded (HTTP "+response.status+").");
+  await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST",upload.url);
+    xhr.upload.addEventListener("progress",event=>{
+      if(event.lengthComputable)onProgress(Math.min(1,event.loaded/event.total));
+    });
+    xhr.addEventListener("load",()=>{
+      if(xhr.status>=200&&xhr.status<300)resolve();
+      else reject(new Error("A cloud document file could not be uploaded (HTTP "+xhr.status+")."));
+    });
+    xhr.addEventListener("error",()=>reject(new Error("A network error interrupted the cloud document upload.")));
+    xhr.addEventListener("abort",()=>reject(new Error("The cloud document upload was interrupted.")));
+    xhr.send(form);
+  });
 }
 function createCloudDocumentId(){
   if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID().replace(/-/g,"");
@@ -3447,21 +3483,35 @@ async function saveDocumentToCloud(doc){
       method:"POST",body:JSON.stringify(request)
     },user);
     uploadId=prepared.uploadId;
+    const totalUploadBytes=pdfBlob.size+stateBlob.size+assets.reduce((total,asset)=>total+asset.blob.size,0);
+    let uploadedBytes=0;
+    setCloudUploadProgress(0,"Uploading your PDF…","Preparing secure upload.");
     for(const upload of prepared.uploads){
-      if(upload.kind==="pdf")await uploadCloudDocumentFile(upload,pdfBlob,doc.name);
-      else if(upload.kind==="state")await uploadCloudDocumentFile(upload,stateBlob,"state.json");
+      let file,name,label;
+      if(upload.kind==="pdf"){file=pdfBlob;name=doc.name;label="PDF"}
+      else if(upload.kind==="state"){file=stateBlob;name="state.json";label="Edit data"}
       else{
         const asset=assets.find(item=>item.assetId===upload.assetId);
         if(!asset)throw new Error("The cloud service requested an unknown PDF image.");
-        await uploadCloudDocumentFile(upload,asset.blob,asset.assetId);
+        file=asset.blob;name=asset.assetId;label="Image";
       }
+      setCloudUploadProgress(Math.floor(90*uploadedBytes/totalUploadBytes),"Uploading your PDF…",label+" ("+formatStorageBytes(uploadedBytes)+" of "+formatStorageBytes(totalUploadBytes)+")");
+      await uploadCloudDocumentFile(upload,file,name,fraction=>{
+        const transferred=uploadedBytes+file.size*fraction;
+        setCloudUploadProgress(Math.floor(90*transferred/totalUploadBytes),"Uploading your PDF…",label+" ("+formatStorageBytes(Math.min(transferred,totalUploadBytes))+" of "+formatStorageBytes(totalUploadBytes)+")");
+      });
+      uploadedBytes+=file.size;
       assertSnapshotCloudUser(user.uid);
     }
+    setCloudUploadProgress(94,"Verifying your PDF…","Uploaded files are being checked before they are saved.");
     const committed=await cloudDocumentRequest("/api/cloud-documents",{
       method:"POST",body:JSON.stringify({action:"commit",uploadId})
     },user);
     commitWarnings=Array.isArray(committed.warnings)?committed.warnings:[];
+    setCloudUploadProgress(100,"Cloud save complete","Your PDF and edits are safely saved.");
   }catch(error){
+    setCloudUploadProgress(Number($("cloud-upload-progress").getAttribute("aria-valuenow")),
+      "Cloud save interrupted","The save did not complete. Check the message in the close dialog.");
     if(uploadId){
       try{
         await cloudDocumentRequest("/api/cloud-documents",{
@@ -3511,11 +3561,14 @@ $("close-save-cloud").onclick=async()=>{
   const doc=closingDocument;if(!doc)return;
   setCloseDialogBusy(true);
   $("close-cloud-note").textContent="Uploading the full PDF, edit state, and inserted images. Keep this editor open until the save finishes.";
+  setCloudUploadProgress(0,"Preparing cloud upload…","Preparing your PDF and edit data.");
   try{
     await saveDocumentToCloud(doc);
+    await new Promise(resolve=>setTimeout(resolve,500));
+    hideCloudUploadProgress();
     $("close-dialog").close();closeDocumentNow(doc);
-  }catch(err){showCloseError(err)}
-  finally{if($("close-dialog").open)setCloseDialogBusy(false)}
+  }catch(err){hideCloudUploadProgress();showCloseError(err)}
+  finally{if($("close-dialog").open)setCloseDialogBusy(false);hideCloudUploadProgress()}
 };
 $("close-discard").onclick=async()=>{
   const doc=closingDocument;if(!doc)return;

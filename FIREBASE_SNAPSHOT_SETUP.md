@@ -4,6 +4,8 @@ Cloud PDFs are saved through `/api/cloud-documents`. The API uses Firebase Admin
 
 Saving to cloud stores the original PDF, the current editable state, and any inserted image assets. Choose **Save PDF and edits to cloud** when closing a document; only saved cloud documents appear in the startup page's Recent list and can be reopened without selecting the original file again. Cloud document saves require a verified Firebase account.
 
+While saving, a floating toast shows upload progress and percentage through file transfer and server verification. It remains visible until the save succeeds or fails; keep the editor open until it completes.
+
 ## Firebase client configuration
 
 The app's `/api/firebase-config` endpoint reads the Firebase web configuration from Vercel environment variables. Configure these client values:
