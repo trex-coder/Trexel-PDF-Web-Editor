@@ -110,15 +110,26 @@ async function readSnapshotEntries(database, bucket, uid) {
   const records = snapshot.val() || {};
   return Promise.all(Object.entries(records).map(async ([id, record]) => {
     if (record.serverManaged === true && Number.isSafeInteger(record.bytesRequired) && record.bytesRequired >= 0) {
-      return { id, record, bytes: record.bytesRequired };
+      const assetBytes = Object.values(record.assetSizes || {}).reduce((total, size) =>
+        total + (Number.isSafeInteger(size) && size > 0 ? size : 0), 0);
+      return {
+        id,
+        record,
+        bytes: record.bytesRequired,
+        assetBytes,
+        dataBytes: Math.max(0, record.bytesRequired - assetBytes)
+      };
     }
     const imageBytes = await Promise.all((Array.isArray(record.assetIds) ? record.assetIds : [])
       .map(assetId => assetSize(bucket, uid, id, assetId)));
     const jsonBytes = Buffer.byteLength(JSON.stringify(record), "utf8");
+    const assetTotal = imageBytes.reduce((total, size) => total + size, 0);
     return {
       id,
       record,
-      bytes: jsonBytes + imageBytes.reduce((total, size) => total + size, 0)
+      bytes: jsonBytes + assetTotal,
+      dataBytes: jsonBytes,
+      assetBytes: assetTotal
     };
   }));
 }
@@ -277,10 +288,14 @@ async function handleQuotaGet(req, res, services, uid) {
     readSnapshotEntries(services.database, services.bucket, uid)
   ]);
   const usedBytes = entries.reduce((total, entry) => total + entry.bytes, 0);
+  const dataBytes = entries.reduce((total, entry) => total + entry.dataBytes, 0);
+  const assetBytes = entries.reduce((total, entry) => total + entry.assetBytes, 0);
   return res.status(200).json({
     quota: {
       tier: "free",
       usedBytes,
+      dataBytes,
+      assetBytes,
       limitBytes: limits.freeBytes,
       freeBytes: limits.freeBytes,
       paidBytes: limits.paidBytes,
