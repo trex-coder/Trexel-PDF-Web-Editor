@@ -139,8 +139,10 @@ button{font:inherit;color:inherit}
 .ai-mode-picker{position:relative;flex:none;width:76px;max-width:76px;min-width:76px}
 .ai-mode-picker .font-picker-trigger{min-height:32px;height:32px;gap:4px;padding:5px 7px;background:var(--sub);font-size:12px}
 .ai-mode-picker .font-picker-trigger svg{width:12px;height:12px}
-.ai-mode-picker .font-picker-list{right:auto;left:0;width:150px}
+.ai-mode-picker .font-picker-list{top:auto;right:auto;bottom:calc(100% + 4px);left:0;width:150px}
 .ai-mode-picker .font-option{font-size:12px}
+.ai-compose-bar .ai-model-quick-picker{grid-column:auto;width:100%;min-width:0}
+.ai-model-quick-picker .font-picker-list{top:auto;right:0;bottom:calc(100% + 4px);left:0;width:100%;max-height:min(320px,45vh)}
 .ai-tier-badge{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;padding:1px 6px;border:1px solid var(--bd);border-radius:999px;color:var(--mut);font-size:10px;font-weight:700;line-height:16px}
 .ai-tier-badge.free{border-color:rgba(31,136,61,.35);background:var(--add);color:var(--grn)}
 .ai-tier-badge.paid{border-color:rgba(9,105,218,.35);background:var(--acs);color:var(--ac)}
@@ -148,6 +150,7 @@ button{font:inherit;color:inherit}
 .ai-settings-fields .font-picker-list{max-height:220px}
 .ai-picker-trigger{font:inherit}
 .ai-project-label{display:inline-flex;flex:none;align-items:center;padding:1px 6px;border:1px solid #8250df;border-radius:4px;background:#8250df;color:#fff;font-size:10px;font-weight:700;line-height:1.4;letter-spacing:.04em}
+.ai-project-label[hidden]{display:none}
 .ai-picker-trigger .ai-project-label{margin-left:4px}
 .ai-picker-trigger>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ai-picker-trigger:disabled{opacity:.5;cursor:default}
@@ -241,6 +244,8 @@ button{font:inherit;color:inherit}
 .ws.ai-right>#thumbs{grid-column:1}
 .ws.ai-right>#stage{grid-column:2}
 .ws.ai-right>#properties{grid-column:3}
+.ws.ai-right #toggle-thumbs{left:calc(var(--thumb-width) + 8px)}
+.ws.ai-right.left-hidden #toggle-thumbs{left:4px}
 .ws.ai-bottom{grid-template-columns:var(--thumb-width) minmax(0,1fr) var(--props-width);grid-template-rows:minmax(0,1fr) var(--ai-height)}
 .ws.ai-bottom>#thumbs{grid-column:1;grid-row:1}
 .ws.ai-bottom>#stage{grid-column:2;grid-row:1}
@@ -1182,7 +1187,11 @@ body:not(.no-document) .start-screen{display:none}
               <option value="ask">Ask</option><option value="edit">Edit</option><option value="agent">Agent</option>
             </select>
           </div>
-          <button class="font-picker-trigger ai-picker-trigger ai-config-pill" id="ai-model-pill" type="button" title="Change AI model"><span id="ai-active-model">Model</span><span class="ai-project-label" id="ai-model-composer-badge" title="Uses Trexel's project API key" aria-label="Uses Trexel's project API key" hidden>AI</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+          <div class="font-picker ai-model-quick-picker" id="ai-model-quick-picker">
+            <button class="font-picker-trigger ai-picker-trigger ai-config-pill" id="ai-model-quick-trigger" type="button" role="combobox" aria-label="AI model" aria-haspopup="listbox" aria-expanded="false" aria-controls="ai-model-quick-list" title="Select AI model"><span id="ai-active-model">Model</span><span class="ai-project-label" id="ai-model-composer-badge" title="Uses Trexel's project API key" aria-label="Uses Trexel's project API key" hidden>AI</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+            <div class="font-picker-list" id="ai-model-quick-list" role="listbox" aria-label="AI model" hidden></div>
+            <select id="ai-model-quick" aria-hidden="true" tabindex="-1" hidden></select>
+          </div>
           <span class="ai-compose-spacer"></span>
           <button class="ai-send" id="ai-send" type="submit" aria-label="Send message" title="Send message" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 2.1a.6.6 0 0 1 .64-.1l10.7 5.3a.78.78 0 0 1 0 1.4l-10.7 5.3a.6.6 0 0 1-.85-.7l1.48-4.9 5.13-1.1-5.13-1.1-1.48-4.9a.6.6 0 0 1 .21-.6Z"/></svg></button>
         </div>
@@ -5428,7 +5437,7 @@ function syncAiComposerContext(){
   });
   if(documents.length>6){const more=document.createElement("span");more.className="ai-context-chip";more.textContent="+"+(documents.length-6)+" more";container.append(more)}
 }
-const AI_PICKER_IDS=["ai-provider","ai-model","ai-mode","ai-mode-quick"];
+const AI_PICKER_IDS=["ai-provider","ai-model","ai-mode","ai-mode-quick","ai-model-quick"];
 function closeAiPicker(selectId,restoreFocus){
   const list=$(selectId+"-list"),trigger=$(selectId+"-trigger");
   if(!list||!trigger)return;
@@ -5445,25 +5454,26 @@ function openAiPicker(selectId,focusLast){
   if(target)target.focus();
 }
 function renderAiPicker(selectId){
-  const select=$(selectId),trigger=$(selectId+"-trigger"),value=$(selectId+"-value"),list=$(selectId+"-list");
+  const select=$(selectId),trigger=$(selectId+"-trigger"),value=selectId==="ai-model-quick"?$("ai-active-model"):$(selectId+"-value"),list=$(selectId+"-list");
   if(!select||!trigger||!value||!list)return;
   const selected=select.selectedOptions[0];
   let selectedLabel=selected?(selected.dataset.pickerLabel||selected.textContent.split(" — ")[0]):"Choose…";
-  if(selectId==="ai-model"&&select.value==="__custom__"&&$("ai-model-custom").value.trim())selectedLabel=$("ai-model-custom").value.trim();
+  const isModelPicker=selectId==="ai-model"||selectId==="ai-model-quick";
+  if(isModelPicker&&select.value==="__custom__"&&$("ai-model-custom").value.trim())selectedLabel=$("ai-model-custom").value.trim();
+  if(selectId==="ai-model-quick"&&select.value==="__auto__"&&aiAutoModelCache&&aiAutoModelCache.label)selectedLabel="Auto · "+aiAutoModelCache.label;
   value.textContent=selectedLabel;
   trigger.disabled=select.disabled;
   list.replaceChildren();
-  const usesProjectKey=selectId==="ai-model"&&$("ai-provider").value==="gemini";
-  if(selectId==="ai-model"){
-    $("ai-model-badge").hidden=!usesProjectKey;
-    $("ai-model-composer-badge").hidden=!usesProjectKey;
+  const usesProjectKey=isModelPicker&&$("ai-provider").value==="gemini";
+  if(isModelPicker){
+    $(selectId==="ai-model"?"ai-model-badge":"ai-model-composer-badge").hidden=!usesProjectKey;
   }
   Array.from(select.options).forEach(option=>{
     const item=document.createElement("button"),label=document.createElement("span");
     item.type="button";item.className="font-option";item.setAttribute("role","option");
     item.setAttribute("aria-selected",String(option.value===select.value));item.tabIndex=-1;item.disabled=select.disabled;
     label.className="font-option-name";label.textContent=option.dataset.pickerLabel||option.textContent.split(" — ")[0];item.append(label);
-    if(selectId=== "ai-model"&&$("ai-provider").value.startsWith("gemini")){
+    if(isModelPicker&&$("ai-provider").value.startsWith("gemini")){
       const tier=option.dataset.tier;
       if(tier){
         const badge=document.createElement("span");badge.className="ai-tier-badge "+(tier=== "Paid"?"paid":"free");badge.textContent=tier;item.append(badge);
@@ -5500,6 +5510,13 @@ function updateAiConfigDisplay(){
   const mode=$("ai-mode").value,custom=$("ai-model").value==="__custom__";
   const isAuto=$("ai-model").value=== "__auto__";
   const selectedModel=isAuto?(aiAutoModelCache&&aiAutoModelCache.label?"Auto · "+aiAutoModelCache.label:"Auto · Select before send"):custom?$("ai-model-custom").value.trim()||"Custom model":$("ai-model").selectedOptions[0]?.textContent||"Model";
+  const quickModel=$("ai-model-quick"),model=$("ai-model");
+  quickModel.replaceChildren(...Array.from(model.options).filter(option=>option.value!=="__custom__"||$("ai-model-custom").value.trim()).map(option=>{
+    const copy=option.cloneNode(true);
+    if(copy.value==="__custom__"){copy.textContent=$("ai-model-custom").value.trim();copy.dataset.pickerLabel=copy.textContent}
+    return copy;
+  }));
+  quickModel.value=model.value;quickModel.disabled=model.disabled;
   $("ai-mode-quick").value=mode;
   $("ai-active-model").textContent=selectedModel;
   AI_PICKER_IDS.forEach(renderAiPicker);
@@ -5521,7 +5538,7 @@ function renderAiEmpty(){
 }
 function setAiBusyState(busy){
   aiBusy=busy;
-  ["ai-new-chat","ai-history-open","ai-more","ai-provider","ai-model","ai-mode","ai-mode-quick"].forEach(id=>$(id).disabled=busy);
+  ["ai-new-chat","ai-history-open","ai-more","ai-provider","ai-model","ai-mode","ai-mode-quick","ai-model-quick"].forEach(id=>$(id).disabled=busy);
   $("ai-prompt").disabled=busy;
   $("ai-model-custom").disabled=busy||$("ai-model").value!=="__custom__";
   $("ai-use-document").disabled=busy||!activeDocument;
@@ -5967,6 +5984,13 @@ addEventListener("resize",()=>{
 });
 $("ai-provider").addEventListener("change",()=>{$("ai-key").value="";$("ai-model-custom").value="";aiAutoModelCache=null;syncAiModels()});
 $("ai-model").addEventListener("change",syncAiCustomModel);
+$("ai-model-quick").addEventListener("change",()=>{
+  const nextModel=$("ai-model-quick").value;
+  if(nextModel!==$("ai-model").value){
+    $("ai-model").value=nextModel;
+    $("ai-model").dispatchEvent(new Event("change",{bubbles:true}));
+  }
+});
 $("ai-model-custom").addEventListener("input",updateAiConfigDisplay);
 $("ai-key").addEventListener("input",()=>{aiAutoModelCache=null});
 $("ai-key").addEventListener("input",()=>{$("ai-settings-status").textContent=""});
@@ -5977,7 +6001,6 @@ $("ai-mode-quick").addEventListener("change",()=>{
   if(nextMode!==$("ai-mode").value){$("ai-mode").value=nextMode;clearAiDraft();setAiStatus("");updateAiConfigDisplay()}
 });
 $("ai-more").onclick=()=>openAiSettings();
-$("ai-model-pill").onclick=()=>openAiSettings("ai-model");
 $("ai-settings-close").onclick=()=>closeAiSettings(false);
 $("ai-settings-cancel").onclick=()=>closeAiSettings(false);
 $("ai-settings-dialog").addEventListener("keydown",event=>{

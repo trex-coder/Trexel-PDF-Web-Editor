@@ -1,0 +1,358 @@
+<!-- Trexel PDF – Verify email dialog (box only) -->
+<div class="tv-dialog" role="dialog" aria-modal="true" aria-labelledby="tv-title">
+  <div class="tv-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <button class="tv-close tv-r" style="--d:0" type="button" aria-label="Sign out and close verification">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+  </button>
+
+  <div class="tv-body">
+    <!-- Interactive envelope: hover / focus / click to open -->
+    <button class="tv-stage tv-r" style="--d:1" type="button" aria-label="Peek at the verification email" aria-pressed="false">
+      <span class="tv-glow" aria-hidden="true"></span>
+      <span class="tv-rings" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="tv-bumper">
+        <span class="tv-env" aria-hidden="true">
+          <span class="tv-env-back"></span>
+          <span class="tv-letter">
+            <span class="tv-letter-head">
+              <span class="tv-badge"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="tv-bar" style="width:52%;background:#aab4c5"></span>
+            </span>
+            <span class="tv-bar" style="width:92%"></span>
+            <span class="tv-bar" style="width:70%"></span>
+            <span class="tv-pill">Verify email</span>
+          </span>
+          <span class="tv-pocket"></span>
+          <span class="tv-flap"></span>
+          <span class="tv-seal">
+            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </span>
+      </span>
+    </button>
+
+    <div class="tv-copy tv-r" style="--d:2">
+      <h2 id="tv-title">Check your email</h2>
+      <p>We sent a verification link to</p>
+      <span class="tv-chip">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 8l8 5.5L20 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b id="tv-email">you@example.com</b>
+      </span>
+      <p class="tv-sub2">Open the link in that email to finish creating your account.</p>
+    </div>
+
+    <div class="tv-mail tv-r" style="--d:3">
+      <a class="tv-btn tv-btn-ghost" href="https://mail.google.com" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 7l9 6.5L21 7" fill="none" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 18V7M21 18V7" stroke="#4285F4" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M3 18h18" stroke="#34A853" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Open Gmail
+      </a>
+      <a class="tv-btn tv-btn-ghost" href="https://outlook.live.com" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5" fill="#1f6feb"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+        Open Outlook
+      </a>
+    </div>
+
+    <div class="tv-resend-wrap tv-r" style="--d:4">
+      <button class="tv-resend" type="button" data-state="wait" disabled>
+        <span class="tv-ricon" aria-hidden="true">
+          <svg class="tv-ring" viewBox="0 0 24 24"><circle class="tv-ring-bg" cx="12" cy="12" r="9"/><circle class="tv-ring-fg" cx="12" cy="12" r="9" pathLength="100"/></svg>
+          <svg class="tv-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="tv-spin"></span>
+          <svg class="tv-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="tv-resend-label" aria-live="polite">Resend email in 0:30</span>
+      </button>
+      <p class="tv-hint">Can’t find it? Check your spam or promotions folder.</p>
+      <p class="tv-status" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <p class="tv-foot tv-r" style="--d:5">Wrong email address? <a href="#" data-verify-change>Change it</a></p>
+  </div>
+
+  <style>
+    .tv-dialog {
+      --glow: 88, 166, 255;
+      --text: #eef2f8;
+      --muted: #8c97a8;
+
+      position: relative; box-sizing: border-box;
+      width: 480px; max-width: calc(100vw - 32px);
+      border-radius: 28px; color: var(--text);
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(#0a0d13, #0a0d13) padding-box,
+        radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), rgba(150,215,255,.95), rgba(63,185,80,.55) 45%, rgba(255,255,255,.12) 75%) border-box;
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      box-shadow: 0 40px 100px -24px rgba(0,0,0,.85), 0 0 90px -30px rgba(var(--glow), .35);
+      animation: tv-enter .7s cubic-bezier(.16,1,.3,1);
+    }
+    .tv-dialog *, .tv-dialog *::before, .tv-dialog *::after { box-sizing: border-box; }
+
+    /* ---------- Aurora backdrop ---------- */
+    .tv-aurora { position: absolute; inset: 0; z-index: 0; border-radius: 26px; overflow: hidden; background: #0a0d13; pointer-events: none; }
+    .tv-aurora i { position: absolute; z-index: 0; border-radius: 50%; filter: blur(60px); }
+    .tv-aurora i:nth-child(1) { width: 320px; height: 320px; left: -90px;  top: -110px;   background: #2ea043; opacity: .55; animation: tv-d1 14s ease-in-out infinite alternate; }
+    .tv-aurora i:nth-child(2) { width: 300px; height: 300px; right: -100px; top: 160px;   background: #1f6feb; opacity: .50; animation: tv-d2 17s ease-in-out infinite alternate; }
+    .tv-aurora i:nth-child(3) { width: 300px; height: 300px; left: 20px;   bottom: -150px; background: #8957e5; opacity: .45; animation: tv-d3 20s ease-in-out infinite alternate; }
+    .tv-aurora::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(9,12,18,.52); }
+    .tv-aurora::after  { content: ""; position: absolute; inset: 0; z-index: 2; background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.08), transparent 62%); }
+    @keyframes tv-d1 { to { transform: translate(110px, 80px) scale(1.15); } }
+    @keyframes tv-d2 { to { transform: translate(-120px, -70px) scale(.9); } }
+    @keyframes tv-d3 { to { transform: translate(120px, -70px) scale(1.2); } }
+
+    @keyframes tv-enter { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes tv-rise  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .tv-r { animation: tv-rise .7s cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(var(--d, 0) * 80ms + 150ms); }
+
+    .tv-close {
+      position: absolute; top: 18px; right: 18px; z-index: 6;
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 11px;
+      background: rgba(255,255,255,.06); color: #c4cddb; cursor: pointer;
+      transition: background .25s, color .25s, transform .4s cubic-bezier(.3,1.4,.5,1);
+    }
+    .tv-close:hover { background: rgba(255,255,255,.16); color: #fff; transform: rotate(90deg); }
+
+    .tv-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 40px 30px; text-align: center; }
+
+    /* ---------- Interactive envelope ---------- */
+    .tv-stage {
+      position: relative; display: grid; place-items: center;
+      width: 100%; padding: 84px 0 10px; margin: 0;
+      border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tv-stage:focus-visible { outline: 2px solid rgb(var(--glow)); outline-offset: 2px; border-radius: 20px; }
+
+    .tv-glow {
+      position: absolute; left: 50%; top: 62%; width: 320px; height: 260px; transform: translate(-50%, -50%);
+      background: radial-gradient(closest-side, rgba(var(--glow), .38), transparent 70%);
+      opacity: .6; transition: opacity .5s; pointer-events: none;
+    }
+    .tv-stage.tv-open .tv-glow { opacity: 1; }
+
+    .tv-rings { position: absolute; left: 50%; top: 62%; width: 0; height: 0; pointer-events: none; }
+    .tv-rings i { position: absolute; left: -90px; top: -60px; width: 180px; height: 120px; border-radius: 40px; border: 1.5px solid rgba(var(--glow), .55); opacity: 0; animation: tv-ring 4.5s ease-out infinite; }
+    .tv-rings i:nth-child(2) { animation-delay: 1.5s; }
+    .tv-rings i:nth-child(3) { animation-delay: 3s; }
+    @keyframes tv-ring { 0% { transform: scale(.9); opacity: .7; } 100% { transform: scale(2); opacity: 0; } }
+
+    .tv-bumper { display: block; }
+    .tv-bumper.tv-bump { animation: tv-bump .75s cubic-bezier(.3,1.5,.5,1); }
+    @keyframes tv-bump { 0% { transform: none; } 30% { transform: translateY(-16px) scale(1.05); } 60% { transform: translateY(3px); } 100% { transform: none; } }
+
+    .tv-env {
+      position: relative; display: block; width: 176px; height: 120px;
+      transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform .25s ease-out;
+    }
+    .tv-env > * { display: block; }
+    .tv-env-back { position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(160deg, #33466a, #1b2641); box-shadow: 0 26px 30px -12px rgba(0,0,0,.65); }
+
+    .tv-letter {
+      position: absolute; left: 14px; right: 14px; top: 14px; height: 100px; z-index: 2;
+      display: flex !important; flex-direction: column; gap: 8px; padding: 13px 14px;
+      border-radius: 10px; background: #f5f7fb; text-align: left;
+      box-shadow: 0 -8px 22px -10px rgba(0,0,0,.45);
+      transition: transform .45s cubic-bezier(.5,0,.3,1);
+    }
+    .tv-stage.tv-open .tv-letter { transform: translateY(-66px); transition: transform .75s cubic-bezier(.3,1.4,.5,1) .2s; }
+    .tv-letter-head { display: flex !important; align-items: center; gap: 8px; }
+    .tv-badge { display: grid !important; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, #3fb950, #1f9d8a); box-shadow: 0 4px 10px -3px rgba(63,185,80,.7); }
+    .tv-bar { height: 7px; border-radius: 4px; background: #d3dae6; }
+    .tv-pill { align-self: flex-start; margin-top: auto; padding: 4px 10px; font-size: 10.5px; font-weight: 700; color: #fff; border-radius: 999px; background: linear-gradient(110deg, #3fb950, #1f9d8a); }
+
+    .tv-pocket {
+      position: absolute; inset: 0; z-index: 3; border-radius: 14px;
+      clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+      background: linear-gradient(180deg, #2b3d5f, #1a2440);
+    }
+    .tv-flap {
+      position: absolute; left: 0; top: 0; width: 100%; height: 62%; z-index: 4;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-radius: 14px 14px 0 0;
+      background: linear-gradient(180deg, #4f6898, #354a72);
+      transform-origin: 50% 0; transform: scaleY(1);
+      transition: transform .6s cubic-bezier(.5,0,.3,1), z-index 0s .28s;
+    }
+    .tv-stage.tv-open .tv-flap { transform: scaleY(-1); z-index: 1; }
+
+    .tv-seal {
+      position: absolute; left: 50%; top: 58%; z-index: 5; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+      display: grid !important; place-items: center; border-radius: 50%;
+      background: linear-gradient(140deg, #3fb950, #1f9d8a);
+      box-shadow: 0 6px 16px -4px rgba(63,185,80,.8), inset 0 1px 0 rgba(255,255,255,.4);
+      transition: opacity .25s, transform .4s cubic-bezier(.3,1.5,.5,1);
+    }
+    .tv-stage.tv-open .tv-seal { opacity: 0; transform: scale(.3) rotate(-30deg); }
+
+    /* ---------- Copy ---------- */
+    .tv-copy { margin-top: 26px; display: flex; flex-direction: column; align-items: center; }
+    .tv-copy h2 {
+      margin: 0 0 10px; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em;
+      background: linear-gradient(180deg, #fff 30%, #aab6c8); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .tv-copy p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+    .tv-chip {
+      display: inline-flex; align-items: center; gap: 9px; margin: 12px 0 12px; max-width: 100%;
+      padding: 9px 16px 9px 13px; font-size: 14.5px; color: #dbe3ef;
+      border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); }
+    .tv-chip svg { flex: none; color: #7ee08f; }
+    .tv-chip b { font-weight: 650; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tv-sub2 { max-width: 330px; }
+
+    /* ---------- Buttons ---------- */
+    .tv-mail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 26px; }
+    .tv-btn {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 9px;
+      height: 46px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none;
+      border-radius: 14px; cursor: pointer; transition: transform .2s ease, box-shadow .3s ease, background .3s ease, border-color .3s ease;
+    }
+    .tv-btn:active { transform: scale(.98); }
+    .tv-btn:focus-visible, .tv-resend:focus-visible, .tv-close:focus-visible, .tv-foot a:focus-visible { outline: 2px solid rgb(var(--glow)); outline-offset: 2px; }
+    .tv-btn-ghost { color: var(--text); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.11); }
+    .tv-btn-ghost:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); box-shadow: 0 14px 28px -14px rgba(0,0,0,.9); }
+
+    /* ---------- Resend with countdown ring ---------- */
+    .tv-resend-wrap { width: 100%; margin-top: 12px; }
+    .tv-resend {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; height: 48px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600;
+      color: var(--muted); border-radius: 14px; cursor: default;
+      background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.16);
+      transition: transform .2s, background .3s, border-color .3s, color .3s, box-shadow .3s;
+    }
+    .tv-resend[data-state="ready"] { cursor: pointer; color: #fff; border: 1px solid rgba(63,185,80,.6); background: rgba(63,185,80,.14); box-shadow: 0 0 28px -10px rgba(63,185,80,.7); }
+    .tv-resend[data-state="ready"]:hover { transform: translateY(-2px); background: rgba(63,185,80,.22); }
+    .tv-resend[data-state="ready"]:active { transform: scale(.98); }
+    .tv-resend[data-state="sending"] { color: #fff; border: 1px solid rgba(255,255,255,.2); }
+    .tv-resend[data-state="sent"] { color: #fff; border: 1px solid rgba(63,185,80,.6); background: rgba(63,185,80,.18); }
+
+    .tv-ricon { position: relative; width: 22px; height: 22px; flex: none; }
+    .tv-ricon > * { position: absolute; inset: 0; width: 22px; height: 22px; opacity: 0; transition: opacity .25s, transform .35s cubic-bezier(.3,1.5,.5,1); }
+    .tv-ring { transform: rotate(-90deg); }
+    .tv-ring circle { fill: none; stroke-width: 2.4; }
+    .tv-ring-bg { stroke: rgba(255,255,255,.14); }
+    .tv-ring-fg { stroke: #3fb950; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+    .tv-refresh, .tv-ok { color: #3fb950; transform: scale(.5); }
+    .tv-spin { border-radius: 50%; border: 2.4px solid rgba(255,255,255,.25); border-top-color: #fff; animation: tv-rot .7s linear infinite; }
+    @keyframes tv-rot { to { transform: rotate(360deg); } }
+    .tv-resend[data-state="wait"]    .tv-ring    { opacity: 1; }
+    .tv-resend[data-state="ready"]   .tv-refresh { opacity: 1; transform: none; }
+    .tv-resend[data-state="sending"] .tv-spin    { opacity: 1; }
+    .tv-resend[data-state="sent"]    .tv-ok      { opacity: 1; transform: none; }
+    .tv-resend[data-state="ready"]:hover .tv-refresh { transform: rotate(180deg); }
+
+    .tv-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+    .tv-status { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .tv-status[data-error="true"] { color: #ff8b86; }
+    .tv-foot { margin: 22px 0 0; font-size: 13.5px; color: var(--muted); }
+    .tv-foot a { color: #fff; text-decoration: none; font-weight: 600; padding-bottom: 2px; background: linear-gradient(90deg, #3fb950, #58a6ff) 0 100% / 100% 1.5px no-repeat; transition: background-size .3s; }
+    .tv-foot a:hover { background-size: 100% 100%; background-image: linear-gradient(90deg, rgba(63,185,80,.25), rgba(88,166,255,.25)); border-radius: 4px; }
+
+    @media (max-width: 480px) { .tv-body { padding: 14px 20px 24px; } .tv-dialog { border-radius: 22px; } .tv-btn { font-size: 13px; padding: 0 8px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .tv-dialog, .tv-r, .tv-aurora i, .tv-rings i, .tv-bumper { animation: none !important; }
+      .tv-dialog * { transition-duration: .01ms !important; }
+    }
+  </style>
+
+  <script>
+    (function () {
+      var root = document.currentScript ? document.currentScript.parentElement : document.querySelector('.tv-dialog');
+      if (!root) return;
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var stage = root.querySelector('.tv-stage');
+      var env = root.querySelector('.tv-env');
+      var bumper = root.querySelector('.tv-bumper');
+
+      /* cursor light + border + envelope tilt */
+      root.addEventListener('pointermove', function (e) {
+        var r = root.getBoundingClientRect();
+        root.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        root.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        if (reduce) return;
+        var b = env.getBoundingClientRect();
+        var dx = Math.max(-1, Math.min(1, (e.clientX - (b.left + b.width / 2)) / 280));
+        var dy = Math.max(-1, Math.min(1, (e.clientY - (b.top + b.height / 2)) / 280));
+        env.style.setProperty('--rx', (-dy * 12) + 'deg');
+        env.style.setProperty('--ry', (dx * 16) + 'deg');
+      });
+      root.addEventListener('pointerleave', function () {
+        ['--mx', '--my'].forEach(function (p) { root.style.removeProperty(p); });
+        env.style.setProperty('--rx', '0deg');
+        env.style.setProperty('--ry', '0deg');
+      });
+
+      /* envelope: opens on hover/focus, click pins it open */
+      var pinned = false, touched = false;
+      function setOpen(v) { stage.classList.toggle('tv-open', v); }
+      stage.addEventListener('pointerenter', function () { touched = true; setOpen(true); });
+      stage.addEventListener('pointerleave', function () { if (!pinned) setOpen(false); });
+      stage.addEventListener('focus', function () { touched = true; setOpen(true); });
+      stage.addEventListener('blur', function () { if (!pinned) setOpen(false); });
+      stage.addEventListener('click', function () {
+        touched = true; pinned = !pinned;
+        stage.setAttribute('aria-pressed', pinned);
+        setOpen(pinned);
+      });
+      /* resend with 30s countdown ring */
+      var TOTAL = 30, remaining = TOTAL, timer = null;
+      var btn = root.querySelector('.tv-resend');
+      var label = root.querySelector('.tv-resend-label');
+      var fg = root.querySelector('.tv-ring-fg');
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      function paint() {
+        label.textContent = 'Resend email in 0:' + pad(remaining);
+        fg.style.strokeDashoffset = 100 * (1 - remaining / TOTAL);
+      }
+      function startCountdown() {
+        clearInterval(timer);
+        remaining = TOTAL;
+        btn.disabled = true;
+        btn.setAttribute('data-state', 'wait');
+        fg.style.transition = 'none'; fg.style.strokeDashoffset = 0; void fg.getBoundingClientRect(); fg.style.transition = '';
+        paint();
+        timer = setInterval(function () {
+          remaining--;
+          if (remaining <= 0) {
+            clearInterval(timer);
+            btn.disabled = false;
+            btn.setAttribute('data-state', 'ready');
+            label.textContent = 'Resend email';
+            return;
+          }
+          paint();
+        }, 1000);
+      }
+      btn.addEventListener('click', function () {
+        if (btn.getAttribute('data-state') !== 'ready') return;
+        btn.setAttribute('data-state', 'sending');
+        label.textContent = 'Sending…';
+        bumper.classList.remove('tv-bump'); void bumper.offsetWidth; bumper.classList.add('tv-bump');
+        setOpen(true);
+        var status = root.querySelector('.tv-status');
+        status.hidden = true;
+        Promise.resolve().then(function () {
+          if (typeof window.trexelSendVerificationEmail !== 'function') {
+            throw new Error('Email verification is unavailable. Please try again.');
+          }
+          return window.trexelSendVerificationEmail();
+        }).then(function () {
+          btn.setAttribute('data-state', 'sent');
+          label.textContent = 'Email sent';
+          setTimeout(function () { if (!pinned) setOpen(false); startCountdown(); }, 1500);
+        }).catch(function (error) {
+          btn.setAttribute('data-state', 'ready');
+          label.textContent = 'Resend email';
+          status.textContent = error && error.message || 'Could not resend the verification email. Please try again.';
+          status.setAttribute('data-error', 'true');
+          status.hidden = false;
+        });
+      });
+      startCountdown();
+    })();
+  </script>
+</div>
