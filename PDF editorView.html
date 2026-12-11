@@ -590,6 +590,7 @@ body.view-only #stage .ol,body.view-only #stage .ol *{pointer-events:none!import
 .snapshot-storage-meter i{display:block;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .snapshot-storage-meter i:first-child{background:linear-gradient(90deg,var(--ac),#8b5cf6)}
 .snapshot-storage-meter i:last-child{background:linear-gradient(90deg,#ec4899,#f59e0b)}
+.snapshot-cloud-meter i:first-child{background:linear-gradient(90deg,#22c55e,#14b8a6)}
 .snapshot-storage-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .snapshot-storage-legend>span{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:11px}
 .snapshot-storage-legend b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
@@ -1606,13 +1607,18 @@ body:not(.no-document) .start-screen{display:none}
     <div class="snapshot-body">
       <p class="snapshot-note">Verified-account snapshots sync privately, including inserted images. Original PDFs stay on this device; reopen the same PDF to restore its edits.</p>
       <section class="snapshot-storage" role="status" aria-live="polite">
-        <div class="snapshot-storage-heading"><span class="snapshot-storage-label">Estimated editor storage used</span><strong id="snapshot-storage-value">Calculating…</strong></div>
+        <div class="snapshot-storage-heading"><span class="snapshot-storage-label">Estimated local browser storage</span><strong id="snapshot-storage-value">Calculating…</strong></div>
         <div class="snapshot-storage-meter" aria-hidden="true"><i id="snapshot-storage-data-bar"></i><i id="snapshot-storage-assets-bar"></i></div>
         <div class="snapshot-storage-legend" aria-hidden="true">
           <span><i class="snapshot-legend-data"></i>Snapshot data <b id="snapshot-storage-data-value">Calculating…</b></span>
           <span><i class="snapshot-legend-assets"></i>Image assets <b id="snapshot-storage-assets-value">Calculating…</b></span>
         </div>
         <small id="snapshot-storage-detail">Snapshot data and stored image assets; database overhead is not included.</small>
+      </section>
+      <section class="snapshot-storage" role="status" aria-live="polite">
+        <div class="snapshot-storage-heading"><span class="snapshot-storage-label">Cloud account storage</span><strong id="snapshot-cloud-usage-value">Checking…</strong></div>
+        <div class="snapshot-storage-meter snapshot-cloud-meter" aria-hidden="true"><i id="snapshot-cloud-usage-bar"></i></div>
+        <small id="snapshot-cloud-quota-detail">Sign in with a verified email to view your account quota.</small>
       </section>
       <div class="snapshot-select-row">
         <label class="snapshot-select-mode">
@@ -1678,7 +1684,7 @@ body:not(.no-document) .start-screen{display:none}
 const $=i=>document.getElementById(i);
 const accountWrap=$("account-menu-wrap"),accountTrigger=$("account-trigger"),accountMenu=$("account-menu");
 let accountAuth=null,accountMenuBusy=false;
-let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false,snapshotCloudDatabaseError="",snapshotCloudStorageError="";
+let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false,snapshotCloudDatabaseError="",snapshotCloudStorageError="",snapshotCloudQuota=null;
 const DEFAULT_FIREBASE_DATABASE_URL="https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app";
 function setAccountMenuOpen(open){
   accountMenu.hidden=!open;
@@ -2253,7 +2259,7 @@ function writeLocalRecord(storeName,record,limit){
     const request=store.index("documentKey").getAll(record.documentKey);
     request.onsuccess=()=>{
       const owner=record.ownerUid||"";
-      const records=request.result.filter(item=>(item.ownerUid||"")===owner).sort((a,b)=>(a.revision||0)-(b.revision||0)||String(a.createdAt).localeCompare(String(b.createdAt)));
+      const records=request.result.filter(item=>(item.ownerUid||"")===owner).sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))||(a.revision||0)-(b.revision||0));
       records.slice(0,Math.max(0,records.length-limit)).forEach(old=>store.delete(old.id));
     };
     tx.oncomplete=resolve;
@@ -2279,6 +2285,62 @@ function setSnapshotCloudStatus(message,isError=false){
 }
 function assertSnapshotCloudUser(uid){
   if(!snapshotCloudUser||snapshotCloudUser.uid!==uid||!snapshotCloudUser.emailVerified)throw new Error("Your Firebase account changed. Refresh cloud snapshots and try again.");
+}
+async function requestSnapshotCloudApi(user,method,body){
+  assertSnapshotCloudUser(user.uid);
+  const token=await user.getIdToken();
+  const options={method,headers:{Authorization:"Bearer "+token}};
+  if(body){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body)}
+  const response=await fetch("/api/snapshot-cloud",options);
+  let result={};
+  const responseText=await response.text();
+  if(responseText){
+    try{result=JSON.parse(responseText)}
+    catch(error){throw new Error("Snapshot service returned an invalid response.")}
+  }
+  if(!response.ok){
+    const error=new Error(result.error&&result.error.message||"Snapshot service returned HTTP "+response.status+".");
+    error.status=response.status;
+    throw error;
+  }
+  return result;
+}
+function renderSnapshotCloudQuota(quota){
+  const value=$("snapshot-cloud-usage-value"),bar=$("snapshot-cloud-usage-bar"),detail=$("snapshot-cloud-quota-detail");
+  if(!value||!bar||!detail)return;
+  if(!snapshotCloudUser){
+    value.textContent="Unavailable";
+    bar.style.width="0";
+    detail.textContent="Sign in with a verified email to view your account quota.";
+    return;
+  }
+  if(!quota||!Number.isFinite(Number(quota.limitBytes))){
+    value.textContent="Unavailable";
+    bar.style.width="0";
+    detail.textContent="Cloud quota is unavailable. Check the snapshot API configuration.";
+    return;
+  }
+  const used=Math.max(0,Number(quota.usedBytes)||0),limit=Math.max(1,Number(quota.limitBytes));
+  value.textContent=formatQuotaBytes(used)+" / "+formatQuotaBytes(limit);
+  bar.style.width=Math.min(100,used/limit*100)+"%";
+  detail.textContent="Free tier · "+(Number(quota.snapshotCount)||0)+" cloud snapshots. Firebase limits: free "+formatQuotaBytes(Number(quota.freeBytes)||limit)+"; paid "+formatQuotaBytes(Number(quota.paidBytes)||0)+" (not active yet).";
+}
+function formatQuotaBytes(bytes){
+  if(!bytes)return"0 B";
+  const units=["B","KB","MB","GB","TB"],index=Math.min(units.length-1,Math.floor(Math.log(bytes)/Math.log(1000)));
+  return(bytes/Math.pow(1000,index)).toFixed(index===0?0:1)+" "+units[index];
+}
+async function refreshSnapshotCloudQuota(user){
+  try{
+    const result=await requestSnapshotCloudApi(user,"GET");
+    snapshotCloudQuota=result.quota||null;
+    renderSnapshotCloudQuota(snapshotCloudQuota);
+    return snapshotCloudQuota;
+  }catch(error){
+    snapshotCloudQuota=null;
+    renderSnapshotCloudQuota(null);
+    throw error;
+  }
 }
 function cloudSnapshotAssetPath(uid,cloudId,assetId){
   return "users/"+uid+"/snapshots/"+cloudId+"/assets/"+assetId;
@@ -2315,25 +2377,26 @@ async function removePendingCloudSnapshotDeletions(user){
   const tombstones=(await readAllLocalRecords("snapshotTombstones")).filter(item=>item.uid===user.uid);
   if(!tombstones.length)return;
   assertSnapshotCloudUser(user.uid);
-  const updates={};
-  tombstones.forEach(item=>{
-    if(!/^[A-Za-z0-9_-]{1,128}$/.test(item.cloudId))throw new Error("A cloud snapshot has an invalid identifier.");
-    updates["snapshots/"+item.cloudId]=null;
-  });
-  await snapshotCloudDatabase.ref("users/"+user.uid).update(updates);
-  const cleanupErrors=[];
-  for(const tombstone of tombstones){
-    for(const assetId of tombstone.assetIds||[]){
-      if(!/^[A-Za-z0-9_-]{1,160}$/.test(assetId))continue;
-      try{await snapshotCloudStorage.ref(cloudSnapshotAssetPath(user.uid,tombstone.cloudId,assetId)).delete()}
-      catch(error){if(error.code!=="storage/object-not-found")cleanupErrors.push(error)}
-    }
+  for(let index=0;index<tombstones.length;index+=100){
+    const batch=tombstones.slice(index,index+100);
+    if(batch.some(item=>!/^[A-Za-z0-9_-]{1,128}$/.test(item.cloudId)))throw new Error("A cloud snapshot has an invalid identifier.");
+    const result=await requestSnapshotCloudApi(user,"DELETE",{snapshotIds:batch.map(item=>item.cloudId)});
+    if(result.warnings&&result.warnings.length)setSnapshotCloudStatus(result.warnings.join(" "),true);
   }
   await deleteLocalRecords("snapshotTombstones",tombstones.map(item=>item.id));
-  if(cleanupErrors.length)throw new Error("Cloud snapshots were deleted, but some stored image assets could not be removed.");
 }
-async function uploadCloudSnapshotAssets(snapshot,user,cloudId){
-  const ids=snapshotAssetIds(snapshot),assetTypes={};
+async function uploadCloudSnapshot(snapshot,user){
+  assertSnapshotCloudUser(user.uid);
+  if(snapshot.cloudUploadId){
+    const cancelled=await requestSnapshotCloudApi(user,"POST",{action:"cancel",uploadId:snapshot.cloudUploadId});
+    if(cancelled.warnings&&cancelled.warnings.length)setSnapshotCloudStatus(cancelled.warnings.join(" "),true);
+  }
+  let pending=Object.assign({},snapshot,{ownerUid:user.uid,cloudSynced:false});
+  delete pending.cloudId;
+  delete pending.cloudUploadId;
+  delete pending.cloudAssetIds;
+  await writeLocalRecord("versions",pending,MAX_VERSIONS);
+  const ids=snapshotAssetIds(pending),assets=[];
   for(const assetId of ids){
     if(!/^[A-Za-z0-9_-]{1,160}$/.test(assetId))throw new Error("A snapshot contains an invalid image asset reference.");
     assertSnapshotCloudUser(user.uid);
@@ -2341,38 +2404,48 @@ async function uploadCloudSnapshotAssets(snapshot,user,cloudId){
     const type=String(blob.type||"").toLowerCase();
     if(type!=="image/png"&&type!=="image/jpeg")throw new Error("Only PNG and JPEG snapshot images can be synced.");
     if(blob.size>10*1024*1024)throw new Error("Snapshot images must be 10 MB or smaller to sync.");
-    await snapshotCloudStorage.ref(cloudSnapshotAssetPath(user.uid,cloudId,assetId)).put(blob,{contentType:type});
-    assetTypes[assetId]=type;
+    assets.push({assetId,type,sizeBytes:blob.size,blob});
   }
-  return{assetIds:ids,assetTypes};
-}
-async function uploadCloudSnapshot(snapshot,user){
-  assertSnapshotCloudUser(user.uid);
-  const snapshotsRef=snapshotCloudDatabase.ref("users/"+user.uid+"/snapshots");
-  let cloudId=snapshot.cloudId;
-  if(cloudId&&!/^[A-Za-z0-9_-]{1,128}$/.test(cloudId))throw new Error("A cloud snapshot has an invalid identifier.");
-  if(!cloudId){
-    cloudId=snapshotsRef.push().key;
-    if(!cloudId)throw new Error("Firebase could not create a cloud snapshot identifier.");
-  }
-  let pending=Object.assign({},snapshot,{cloudId,ownerUid:user.uid,cloudSynced:false});
-  await writeLocalRecord("versions",pending,MAX_VERSIONS);
-  const assets=await uploadCloudSnapshotAssets(pending,user,cloudId);
-  assertSnapshotCloudUser(user.uid);
-  const cloudRecord={
+  const record={
     documentKey:pending.documentKey,
     revision:pending.revision,
     createdAt:pending.createdAt,
     name:pending.name||"Unnamed PDF",
     label:pending.label||"Saved version",
-    objects:copyObjects(pending.objects),
-    assetIds:assets.assetIds,
-    assetTypes:assets.assetTypes
+    objects:copyObjects(pending.objects)
   };
-  await snapshotsRef.child(cloudId).set(cloudRecord);
-  pending=Object.assign({},pending,{cloudSynced:true,cloudAssetIds:assets.assetIds});
+  const prepared=await requestSnapshotCloudApi(user,"POST",{
+    action:"prepare",
+    snapshot:record,
+    assets:assets.map(({assetId,type,sizeBytes})=>({assetId,type,sizeBytes}))
+  });
+  pending=Object.assign({},pending,{cloudId:prepared.cloudId,cloudUploadId:prepared.uploadId});
   await writeLocalRecord("versions",pending,MAX_VERSIONS);
-  return pending;
+  try{
+    for(const upload of prepared.uploads||[]){
+      const asset=assets.find(item=>item.assetId===upload.assetId);
+      if(!asset)throw new Error("The snapshot service returned an unknown image upload.");
+      const form=new FormData();
+      Object.entries(upload.fields||{}).forEach(([name,value])=>form.append(name,value));
+      form.append("file",asset.blob,asset.assetId);
+      const response=await fetch(upload.url,{method:"POST",body:form});
+      if(!response.ok)throw new Error("Could not upload a snapshot image (HTTP "+response.status+").");
+    }
+    assertSnapshotCloudUser(user.uid);
+    const committed=await requestSnapshotCloudApi(user,"POST",{action:"commit",uploadId:prepared.uploadId});
+    pending=Object.assign({},pending,{cloudSynced:true,cloudAssetIds:ids});
+    delete pending.cloudUploadId;
+    await writeLocalRecord("versions",pending,MAX_VERSIONS);
+    if(committed.warnings&&committed.warnings.length)setSnapshotCloudStatus(committed.warnings.join(" "),true);
+    return pending;
+  }catch(error){
+    try{
+      const cancelled=await requestSnapshotCloudApi(user,"POST",{action:"cancel",uploadId:prepared.uploadId});
+      if(cancelled.warnings&&cancelled.warnings.length)setSnapshotCloudStatus(cancelled.warnings.join(" "),true);
+    }
+    catch(cancelError){console.error("Could not cancel an incomplete cloud snapshot upload.",cancelError)}
+    throw error;
+  }
 }
 function validateCloudSnapshot(cloudId,record){
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(cloudId)||!record||typeof record!=="object"||
@@ -2412,38 +2485,6 @@ async function importCloudSnapshot(cloudId,record,user){
   await writeLocalRecord("versions",entry,MAX_VERSIONS);
   return entry;
 }
-async function pruneCloudSnapshotHistory(user,snapshotsRef){
-  const snapshot=(await snapshotsRef.once("value")).val()||{},groups=new Map();
-  Object.entries(snapshot).forEach(([cloudId,record])=>{
-    if(!record||typeof record.documentKey!=="string")return;
-    if(!groups.has(record.documentKey))groups.set(record.documentKey,[]);
-    groups.get(record.documentKey).push({cloudId,record});
-  });
-  const removed=[];
-  groups.forEach(entries=>{
-    entries.sort((a,b)=>
-      Number(a.record.revision||0)-Number(b.record.revision||0)||
-      String(a.record.createdAt||"").localeCompare(String(b.record.createdAt||""))
-    );
-    removed.push(...entries.slice(0,Math.max(0,entries.length-MAX_VERSIONS)));
-  });
-  if(!removed.length)return;
-  assertSnapshotCloudUser(user.uid);
-  const updates={};
-  removed.forEach(item=>{updates["snapshots/"+item.cloudId]=null});
-  await snapshotCloudDatabase.ref("users/"+user.uid).update(updates);
-  await deleteLocalRecords("versions",(await readAllLocalRecords("versions"))
-    .filter(entry=>removed.some(item=>item.cloudId===entry.cloudId)).map(entry=>entry.id));
-  const cleanupErrors=[];
-  for(const item of removed){
-    for(const assetId of item.record.assetIds||[]){
-      if(!/^[A-Za-z0-9_-]{1,160}$/.test(assetId))continue;
-      try{await snapshotCloudStorage.ref(cloudSnapshotAssetPath(user.uid,item.cloudId,assetId)).delete()}
-      catch(error){if(error.code!=="storage/object-not-found")cleanupErrors.push(error)}
-    }
-  }
-  if(cleanupErrors.length)throw new Error("Old cloud snapshots were pruned, but some stored image assets could not be removed.");
-}
 function syncSnapshotCloud(){
   const user=snapshotCloudUser;
   if(!user)return Promise.resolve(false);
@@ -2458,8 +2499,10 @@ function syncSnapshotCloud(){
   const sync=(async()=>{
     await removePendingCloudSnapshotDeletions(user);
     assertSnapshotCloudUser(uid);
+    const cleanup=await requestSnapshotCloudApi(user,"POST",{action:"cleanup"});
+    if(cleanup.warnings&&cleanup.warnings.length)setSnapshotCloudStatus(cleanup.warnings.join(" "),true);
+    await refreshSnapshotCloudQuota(user);
     const snapshotsRef=snapshotCloudDatabase.ref("users/"+uid+"/snapshots");
-    await pruneCloudSnapshotHistory(user,snapshotsRef);
     const [remoteSnapshot,localEntries]=await Promise.all([snapshotsRef.once("value"),readAllLocalRecords("versions")]);
     const remote=remoteSnapshot.val()||{};
     const remoteIds=new Set(Object.keys(remote));
@@ -2482,8 +2525,8 @@ function syncSnapshotCloud(){
       }
     }
     const remoteEntries=Object.entries(remote).sort((a,b)=>
-      Number(a[1]&&a[1].revision||0)-Number(b[1]&&b[1].revision||0)||
-      String(a[1]&&a[1].createdAt||"").localeCompare(String(b[1]&&b[1].createdAt||""))
+      String(a[1]&&a[1].createdAt||"").localeCompare(String(b[1]&&b[1].createdAt||""))||
+      Number(a[1]&&a[1].revision||0)-Number(b[1]&&b[1].revision||0)
     );
     for(const [cloudId,record] of remoteEntries){
       if(localByCloudId.has(cloudId))continue;
@@ -2499,7 +2542,12 @@ function syncSnapshotCloud(){
       assertSnapshotCloudUser(uid);
       await uploadCloudSnapshot(entry,user);
     }
-    await pruneCloudSnapshotHistory(user,snapshotsRef);
+    const finalRemote=(await snapshotsRef.once("value")).val()||{};
+    const finalIds=new Set(Object.keys(finalRemote));
+    const finalLocal=await readAllLocalRecords("versions");
+    const stale=finalLocal.filter(entry=>entry.ownerUid===uid&&entry.cloudId&&entry.cloudSynced&&!finalIds.has(entry.cloudId));
+    if(stale.length)await deleteLocalRecords("versions",stale.map(entry=>entry.id));
+    await refreshSnapshotCloudQuota(user);
     return true;
   })();
   snapshotCloudSyncPromise=sync.finally(()=>{
@@ -2519,6 +2567,7 @@ function scheduleSnapshotCloudSync(delay=500){
     }).catch(error=>{
       if(snapshotCloudUser&&snapshotCloudUser.uid===uid)setSnapshotCloudStatus("Cloud snapshot sync failed: "+(error.message||error),true);
       console.error("Could not sync PDF snapshots to Firebase.",error);
+      if(error.status===409&&snapshotCloudUser&&snapshotCloudUser.uid===uid)scheduleSnapshotCloudSync(1500);
     });
   },delay);
 }
@@ -2535,6 +2584,8 @@ async function flushSnapshotCloudSync(){
 function setSnapshotCloudUser(user){
   clearTimeout(snapshotCloudSyncTimer);snapshotCloudSyncTimer=0;
   snapshotCloudUser=user&&user.emailVerified?user:null;
+  snapshotCloudQuota=null;
+  renderSnapshotCloudQuota(null);
   if(!user){
     refreshLoadedDocumentVersionCaches().catch(error=>console.error("Could not refresh local snapshot history.",error));
     setSnapshotCloudStatus("Sign in to sync snapshots. Your browser-only snapshots remain available.");

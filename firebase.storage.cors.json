@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["*"],
+    "method": ["GET", "HEAD", "POST"],
+    "responseHeader": ["Content-Type", "Content-Length", "Content-Range", "x-goog-hash", "x-goog-generation", "x-goog-metageneration"],
+    "maxAgeSeconds": 3600
+  }
+]
