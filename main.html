@@ -371,13 +371,18 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
 /* Donation dialog */
 const dlg=$("dlg");
 const donationToast=$("donation-toast");
-let donationComponent=null,donationComponentReady=null,donationToastTimer=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,closingDonationForCheckout=false;
+let donationComponent=null,donationComponentReady=null,donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null,closingDonationForCheckout=false;
 dlg.addEventListener("close",()=>{
   clearTimeout(donationToastTimer);donationToastTimer=null;donationToast.hidden=true;
   if(closingDonationForCheckout)return;
   donationCheckoutGeneration++;
   if(donationCheckoutController){donationCheckoutController.abort();donationCheckoutController=null}
   setDonationCheckoutBusy(false);
+  if(activeRazorpayCheckout){
+    const checkout=activeRazorpayCheckout;
+    activeRazorpayCheckout=null;
+    checkout.close();
+  }
 });
 function ensureDonationDialog(){
   if(donationComponent)return Promise.resolve(donationComponent);
@@ -493,12 +498,23 @@ function setDonationCheckoutBusy(busy){
     donationComponent.dispatchEvent(new CustomEvent("trexel:checkout-state",{detail:{busy}}));
   }
 }
+function loadRazorpayScript(){
+  if(window.Razorpay)return Promise.resolve();
+  if(razorpayScriptReady)return razorpayScriptReady;
+  razorpayScriptReady=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://checkout.razorpay.com/v1/checkout.js";
+    script.async=true;
+    script.onload=()=>window.Razorpay?resolve():reject(new Error("Razorpay checkout did not load."));
+    script.onerror=()=>reject(new Error("Could not load Razorpay checkout. Check your connection and try again."));
+    document.head.appendChild(script);
+  }).catch(error=>{razorpayScriptReady=null;throw error});
+  return razorpayScriptReady;
+}
 async function postDonationApi(url,body,token,signal){
-  const headers={"Accept":"application/json","Content-Type":"application/json"};
-  if(token)headers.Authorization="Bearer "+token;
   const response=await fetch(url,{
     method:"POST",
-    headers,
+    headers:{"Accept":"application/json","Content-Type":"application/json","Authorization":"Bearer "+token},
     body:JSON.stringify(body),
     signal
   });
@@ -507,7 +523,7 @@ async function postDonationApi(url,body,token,signal){
   if(!response.ok)throw new Error(data&&data.error&&data.error.message||"The payment service could not complete the request.");
   return data;
 }
-async function startDonationCheckout(amount,user){
+async function startRazorpayCheckout(amount,user){
   if(donationCheckoutBusy)return;
   if(!Number.isSafeInteger(amount)||amount<1||!user||!user.emailVerified){
     showDonationCheckoutNote("A verified sign-in and a valid donation amount are required.");
@@ -523,78 +539,82 @@ async function startDonationCheckout(amount,user){
     setDonationCheckoutBusy(true);
     showDonationCheckoutNote("Preparing secure checkout…");
     donationComponent.dispatchEvent(new CustomEvent("trexel:set-amount",{detail:{amount}}));
+    await loadRazorpayScript();
+    if(generation!==donationCheckoutGeneration)return;
     const token=await user.getIdToken();
     if(generation!==donationCheckoutGeneration)return;
     const controller=new AbortController();
     donationCheckoutController=controller;
     const requestTimeout=setTimeout(()=>controller.abort(),20000);
-    let paymentLink;
+    let order;
     try{
-      paymentLink=await postDonationApi("/api/donation-order",{amount},token,controller.signal);
+      order=await postDonationApi("/api/donation-order",{amount},token,controller.signal);
     }finally{
       clearTimeout(requestTimeout);
       if(donationCheckoutController===controller)donationCheckoutController=null;
     }
     if(generation!==donationCheckoutGeneration)return;
-    let checkoutUrl;
-    try{
-      checkoutUrl=new URL(paymentLink&&paymentLink.checkoutUrl);
-    }catch(error){
-      throw new Error("The payment service returned an invalid checkout link.");
+    if(!order||typeof order.keyId!=="string"||typeof order.orderId!=="string"||
+       !Number.isSafeInteger(order.amount)||order.amount!==amount*100||order.currency!=="INR"){
+      throw new Error("The payment service returned an invalid order.");
     }
-    if(checkoutUrl.protocol!=="https:"||checkoutUrl.hostname!=="rzp.io"||
-       !Number.isSafeInteger(paymentLink.amount)||paymentLink.amount!==amount||paymentLink.currency!=="INR"){
-      throw new Error("The payment service returned an invalid payment link.");
-    }
+
+    let paymentResponseReceived=false;
+    const checkout=new window.Razorpay({
+      key:order.keyId,
+      amount:order.amount,
+      currency:order.currency,
+      name:"Trexel PDF",
+      description:"Donation",
+      order_id:order.orderId,
+      prefill:{email:user.email||""},
+      theme:{color:getComputedStyle(root).getPropertyValue("--ac").trim()||"#0969da"},
+      handler:async function(payment){
+        paymentResponseReceived=true;
+        activeRazorpayCheckout=null;
+        showDonationCheckoutNote("Confirming your payment securely…");
+        try{
+          const result=await postDonationApi("/api/donation-verify",payment,await user.getIdToken());
+          if(!result||result.verified!==true||!Number.isSafeInteger(result.raisedTotal)||result.raisedTotal<0){
+            throw new Error("The payment service returned an invalid confirmation.");
+          }
+          await loadRaisedTotal(donationComponent);
+          showDonationCheckoutNote("Thank you for your donation of "+inr(amount)+".");
+        }catch(error){
+          console.error("Could not confirm the Razorpay payment.",error);
+          showDonationCheckoutNote("Your payment may have succeeded, but we couldn’t confirm it yet. Please check again before retrying.");
+        }finally{setDonationCheckoutBusy(false)}
+      },
+      modal:{
+        ondismiss:function(){
+          activeRazorpayCheckout=null;
+          if(!paymentResponseReceived){
+            showDonationCheckoutNote("Checkout was closed. If you completed payment, please wait for confirmation before trying again.");
+            setDonationCheckoutBusy(false);
+          }
+        }
+      }
+    });
+    activeRazorpayCheckout=checkout;
+    checkout.on("payment.failed",function(){
+      paymentResponseReceived=true;
+      activeRazorpayCheckout=null;
+      showDonationCheckoutNote("Payment was not completed. You can try another available method.");
+      setDonationCheckoutBusy(false);
+    });
+    checkout.open();
     closingDonationForCheckout=true;
     if(dlg.open)dlg.close();
     closingDonationForCheckout=false;
-    window.location.assign(checkoutUrl.toString());
   }catch(error){
     closingDonationForCheckout=false;
     if(generation!==donationCheckoutGeneration)return;
+    activeRazorpayCheckout=null;
     console.error("Could not start Razorpay donation checkout.",error);
     showDonationCheckoutNote(error&&error.name==="AbortError"
       ?"The payment service took too long. Please try again."
       :error&&error.message||"Could not start payment checkout. Please try again.");
     setDonationCheckoutBusy(false);
-  }
-}
-async function completeDonationReturn(){
-  const callbackKeys=[
-    "razorpay_payment_id",
-    "razorpay_payment_link_id",
-    "razorpay_payment_link_reference_id",
-    "razorpay_payment_link_status",
-    "razorpay_signature"
-  ];
-  const params=new URLSearchParams(location.search);
-  if(!callbackKeys.some(key=>params.has(key)))return;
-  const callback={
-    razorpay_payment_id:params.get("razorpay_payment_id"),
-    razorpay_payment_link_id:params.get("razorpay_payment_link_id"),
-    razorpay_payment_link_reference_id:params.get("razorpay_payment_link_reference_id"),
-    razorpay_payment_link_status:params.get("razorpay_payment_link_status"),
-    razorpay_signature:params.get("razorpay_signature")
-  };
-  callbackKeys.forEach(key=>params.delete(key));
-  const query=params.toString();
-  history.replaceState(null,"",location.pathname+(query?"?"+query:"")+location.hash);
-  if(callback.razorpay_payment_link_status!=="paid"){
-    showDonationCheckoutNote("The payment was not completed. You can try again whenever you’re ready.");
-    return;
-  }
-  showDonationCheckoutNote("Confirming your payment securely…");
-  try{
-    const result=await postDonationApi("/api/donation-verify",callback);
-    if(!result||result.verified!==true||!Number.isSafeInteger(result.raisedTotal)||result.raisedTotal<0||
-       !Number.isSafeInteger(result.amount)||result.amount<1){
-      throw new Error("The payment service returned an invalid confirmation.");
-    }
-    showDonationCheckoutNote("Thank you for your donation of "+inr(result.amount)+".");
-  }catch(error){
-    console.error("Could not confirm the Razorpay payment link.",error);
-    showDonationCheckoutNote("Your payment may have succeeded, but we couldn’t confirm it yet. If you were charged, please contact support before trying again.");
   }
 }
 async function handleDonation(amount){
@@ -607,7 +627,7 @@ async function handleDonation(amount){
     if(typeof auth.authStateReady==="function")await auth.authStateReady();
     const user=auth.currentUser;
     if(user&&user.emailVerified){
-      await startDonationCheckout(amount,user);
+      await startRazorpayCheckout(amount,user);
       return;
     }
     pendingDonation=true;pendingDonationAmount=amount;pendingEditorUrl="";redirectAfterAuth=false;authPurpose="donation";
@@ -848,7 +868,7 @@ async function finishFirebaseLogin(){
       const amount=pendingDonationAmount;
       pendingDonation=false;pendingDonationAmount=0;authPurpose="editor";
       pendingEditorUrl="";redirectAfterAuth=false;
-      await startDonationCheckout(amount,firebaseAuth.currentUser);
+      await startRazorpayCheckout(amount,firebaseAuth.currentUser);
       return;
     }
     const destination=pendingEditorUrl||"PDF%20editorView.html";
@@ -920,7 +940,6 @@ txPass.addEventListener("input",()=>{
   txMeterText.textContent=["Use 8+ characters","Weak","Fair","Good","Strong"][level];
 });
 loadFirebaseAuth().catch(error=>console.error("Could not restore Firebase auth state.",error));
-completeDonationReturn();
 })();
 </script>
 </body>
