@@ -121,7 +121,7 @@
       <span class="td-donate-label">Donate ₹500</span>
     </button>
   </footer>
-  <p class="td-checkout-note" id="td-checkout-note" role="status" aria-live="polite" hidden></p>
+  <p class="td-payment-methods">Secure Razorpay checkout supports UPI, cards, net banking, and available wallets.</p>
 
   <style>
     .td-dialog {
@@ -220,8 +220,7 @@
     .td-meta span:last-child { color: #c4cddb; }
     .td-live-status { margin: 8px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); }
     .td-live-status[hidden] { display: none; }
-    .td-checkout-note { position: relative; z-index: 1; margin: 0; padding: 0 30px 16px; color: #ffd166; font-size: 13px; }
-    .td-checkout-note[hidden] { display: none; }
+    .td-payment-methods { position: relative; z-index: 1; margin: 0; padding: 0 30px 16px; color: var(--muted); font-size: 12px; text-align: center; }
 
     /* ---------- Goals timeline ---------- */
     .td-goals-wrap { margin-top: 26px; }
@@ -333,7 +332,7 @@
       .td-foot { padding: 14px 20px 18px; flex-direction: column-reverse; }
       .td-btn { width: 100%; }
       .td-amount { font-size: 32px; }
-      .td-checkout-note { padding: 0 20px 14px; }
+      .td-payment-methods { padding: 0 20px 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .td-dialog, .td-r, .td-aurora i, .td-heart, .td-fill, .td-fill::after, .td-goal.is-next .td-node::after { animation: none !important; }
@@ -373,10 +372,11 @@
       var label = root.querySelector('.td-donate-label');
       var donateButton = root.querySelector('.td-btn-primary');
       var amount = 500;
+      var checkoutBusy = false;
       function paint() {
         var valid = Number.isSafeInteger(amount) && amount > 0;
         label.textContent = valid ? 'Donate ' + fmt(amount) : 'Enter an amount';
-        donateButton.disabled = !valid;
+        donateButton.disabled = !valid || checkoutBusy;
       }
       pick.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
@@ -406,6 +406,10 @@
           input.value = String(requested);
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }
+      });
+      root.addEventListener('trexel:checkout-state', function (event) {
+        checkoutBusy = !!(event.detail && event.detail.busy);
+        paint();
       });
       donateButton.addEventListener('click', function () {
         root.dispatchEvent(new CustomEvent('trexel:donate', { bubbles: true, detail: { amount: amount } }));
