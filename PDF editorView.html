@@ -2385,13 +2385,13 @@ async function readSnapshotAssetBytes(user,cloudId,record){
 }
 async function readSnapshotCloudUsage(user,records){
   const entries=await Promise.all(Object.entries(records).map(async([cloudId,record])=>{
-    validateCloudSnapshot(cloudId,record);
-    const assetBytes=await readSnapshotAssetBytes(user,cloudId,record);
-    const bytes=Number(record.bytesRequired);
+    const normalized=validateCloudSnapshot(cloudId,record);
+    const assetBytes=await readSnapshotAssetBytes(user,cloudId,normalized);
+    const bytes=Number(normalized.bytesRequired);
     const dataBytes=Number.isSafeInteger(bytes)&&bytes>=assetBytes
       ?bytes-assetBytes
-      :new Blob([JSON.stringify(record)]).size;
-    return{cloudId,record,assetBytes,dataBytes,bytes:dataBytes+assetBytes};
+      :new Blob([JSON.stringify(normalized)]).size;
+    return{cloudId,record:normalized,assetBytes,dataBytes,bytes:dataBytes+assetBytes};
   }));
   return{
     entries,
@@ -2619,13 +2619,33 @@ async function uploadCloudSnapshot(snapshot,user){
 function validateCloudSnapshot(cloudId,record){
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(cloudId)||!record||typeof record!=="object"||
     typeof record.documentKey!=="string"||!record.documentKey||!Number.isSafeInteger(record.revision)||record.revision<1||
-    typeof record.createdAt!=="string"||!Array.isArray(record.objects)||!Array.isArray(record.assetIds)){
-    throw new Error("Firebase returned a snapshot with an invalid format.");
+    typeof record.createdAt!=="string"){
+    throw new Error("Firebase returned snapshot "+cloudId+" with invalid identity or timestamp fields.");
   }
-  if(record.assetIds.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{1,160}$/.test(id)))throw new Error("Firebase returned an invalid image asset reference.");
+  const normalizeArray=(value,field)=>{
+    if(value===undefined||value===null)return[];
+    if(Array.isArray(value))return value;
+    if(typeof value!=="object")throw new Error("Firebase returned snapshot "+cloudId+" with an invalid "+field+" list.");
+    const keys=Object.keys(value).sort((a,b)=>Number(a)-Number(b));
+    if(keys.some((key,index)=>!/^(0|[1-9]\d*)$/.test(key)||Number(key)!==index)){
+      throw new Error("Firebase returned snapshot "+cloudId+" with an invalid "+field+" list.");
+    }
+    return keys.map(key=>value[key]);
+  };
+  const objects=normalizeArray(record.objects,"object");
+  const assetIds=normalizeArray(record.assetIds,"asset");
+  const referencedAssets=snapshotAssetIds({objects});
+  const normalizedAssetIds=assetIds.length?assetIds:referencedAssets;
+  if(normalizedAssetIds.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{1,160}$/.test(id))){
+    throw new Error("Firebase returned snapshot "+cloudId+" with an invalid image asset reference.");
+  }
+  if(referencedAssets.some(id=>!normalizedAssetIds.includes(id))){
+    throw new Error("Firebase returned snapshot "+cloudId+" with a missing image asset reference.");
+  }
+  return Object.assign({},record,{objects,assetIds:normalizedAssetIds});
 }
 function importCloudSnapshot(cloudId,record,user){
-  validateCloudSnapshot(cloudId,record);
+  record=validateCloudSnapshot(cloudId,record);
   const objects=copyObjects(record.objects),assetIds=Array.from(new Set(record.assetIds));
   const objectAssetIds=snapshotAssetIds({objects});
   for(const assetId of objectAssetIds){
