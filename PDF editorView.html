@@ -53,6 +53,19 @@ button{font:inherit;color:inherit}
 .fn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
 .badge{border:1px solid var(--ac);background:var(--acs);color:var(--ac);border-radius:2em;padding:0 8px;font-size:12px;font-weight:500;white-space:nowrap}
 .end{margin-left:auto;display:flex;gap:8px}
+.account-menu-wrap{position:relative;display:flex;align-items:center}
+.account-menu-wrap[hidden],.account-menu[hidden]{display:none}
+.account-trigger{display:flex;align-items:center;gap:7px;max-width:220px;height:34px;padding:3px 8px}
+.account-avatar{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--acs);color:var(--ac);font-size:11px;font-weight:700}
+.account-label{max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.account-chevron{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+.account-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:80;display:grid;gap:4px;width:min(260px,calc(100vw - 24px));padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);box-shadow:0 10px 28px rgba(1,4,9,.3)}
+.account-menu-email{padding:7px 8px;border-bottom:1px solid var(--bd);color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.account-menu-item{width:100%;padding:8px;border:0;border-radius:5px;background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+.account-menu-item:hover{background:var(--acs);color:var(--ac)}
+.account-menu-item:disabled{opacity:.55;cursor:default}
+.account-menu-status{padding:4px 8px;color:#cf222e;font-size:12px}
+.account-menu-status[hidden]{display:none}
 .tabs{display:flex;align-items:stretch;gap:2px;min-height:38px;padding:4px 12px 0;background:var(--hdr);border-bottom:1px solid var(--bd);overflow-x:auto;flex:none}
 .dtab{display:flex;align-items:center;gap:10px;max-width:240px;padding:5px 10px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;color:var(--mut);cursor:pointer;white-space:nowrap}
 .dtab[aria-selected="true"]{background:var(--bg);border-color:var(--bd);color:var(--fg);font-weight:600}
@@ -768,7 +781,7 @@ body.view-only #stage .ol,body.view-only #stage .ol *{pointer-events:none!import
 /* Active editor glass surfaces */
 body:not(.no-document){background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--ac) 12%,transparent),transparent 38%),radial-gradient(ellipse at 92% 18%,rgba(139,92,246,.08),transparent 34%),var(--bg)}
 body:not(.no-document) .hd,body:not(.no-document) .tabs,body:not(.no-document) .tb,body:not(.no-document) .st{position:relative;z-index:2;background:color-mix(in srgb,var(--hdr) 82%,transparent);backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
-body:not(.no-document) .hd{padding:10px 18px;border-bottom-color:color-mix(in srgb,var(--bd) 76%,transparent);box-shadow:0 6px 24px rgba(1,4,9,.08)}
+body:not(.no-document) .hd{z-index:4;padding:10px 18px;border-bottom-color:color-mix(in srgb,var(--bd) 76%,transparent);box-shadow:0 6px 24px rgba(1,4,9,.08)}
 body:not(.no-document) .logo svg{filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--ac) 40%,transparent))}
 body:not(.no-document) .fn{padding:6px 10px 6px 14px;border:1px solid color-mix(in srgb,var(--bd) 72%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bg) 42%,transparent)}
 body:not(.no-document) .tabs{gap:6px;min-height:44px;padding:5px 12px 0;border-bottom-color:color-mix(in srgb,var(--bd) 66%,transparent)}
@@ -980,6 +993,8 @@ body:not(.no-document) .start-screen{display:none}
   body:not(.no-document) .end{gap:4px}
   body:not(.no-document) .hd .icon-action,body:not(.no-document) .hd #dl{width:32px;height:32px;padding:3px;justify-content:center}
   body:not(.no-document) .hd #dl .lb{display:none}
+  .account-trigger{max-width:142px;padding:3px 6px}
+  .account-label{max-width:72px}
 }
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:9999}
@@ -1004,6 +1019,18 @@ body:not(.no-document) .start-screen{display:none}
     <button class="btn icon-action" id="ai-open" type="button" aria-label="Open AI assistant" aria-expanded="false" aria-controls="ai-panel" data-tooltip-title="AI chat" data-tooltip-description="Open the docked AI chat to ask questions, choose a mode, or draft PDF edits."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M12.6 3.4l-2.1 2.1M5.5 10.5l-2.1 2.1"/><circle cx="8" cy="8" r="2.1"/></svg></button>
     <button class="btn icon-action" id="snapshot-manager" type="button" aria-label="SnapShot manager" data-tooltip-title="SnapShot manager" data-tooltip-description="Manage saved PDF snapshots."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12v11H2zM5 5.5h6M5 8h6M5 10.5h3"/><path d="M11 10.5h2.5M12.25 9.25v2.5"/></svg></button>
     <button class="btn primary" id="dl" type="button" aria-label="Download PDF"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg><span class="lb">Download</span></button>
+    <div class="account-menu-wrap" id="account-menu-wrap" hidden>
+      <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
+        <span class="account-avatar" id="account-avatar" aria-hidden="true">A</span>
+        <span class="account-label" id="account-label">Account</span>
+        <svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden>
+        <div class="account-menu-email" id="account-menu-email"></div>
+        <button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button>
+        <p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
     <button class="btn tgl theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M18.2 10h-2M3.8 10h-2m14-5.8-1.4 1.4M5.6 14.4l-1.4 1.4m11.6 0-1.4-1.4M5.6 5.6 4.2 4.2"/></svg></button>
   </div>
   <input type="file" id="file" accept="application/pdf,.pdf" hidden>
@@ -1642,9 +1669,72 @@ body:not(.no-document) .start-screen{display:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 (function(){
 const $=i=>document.getElementById(i);
+const accountWrap=$("account-menu-wrap"),accountTrigger=$("account-trigger"),accountMenu=$("account-menu");
+let accountAuth=null,accountMenuBusy=false;
+function setAccountMenuOpen(open){
+  accountMenu.hidden=!open;
+  accountTrigger.setAttribute("aria-expanded",String(open));
+}
+function updateSignedInAccount(user){
+  if(!user){
+    accountWrap.hidden=true;
+    setAccountMenuOpen(false);
+    return;
+  }
+  const name=String(user.displayName||user.email||"Account").trim();
+  $("account-label").textContent=name;
+  $("account-label").title=user.email||name;
+  $("account-avatar").textContent=Array.from(name)[0].toUpperCase();
+  $("account-menu-email").textContent=user.email||name;
+  $("account-menu-status").hidden=true;
+  accountWrap.hidden=false;
+}
+accountTrigger.addEventListener("click",()=>setAccountMenuOpen(accountMenu.hidden));
+accountWrap.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!accountMenu.hidden){
+    event.preventDefault();event.stopPropagation();setAccountMenuOpen(false);accountTrigger.focus();
+  }
+});
+document.addEventListener("pointerdown",event=>{
+  if(!accountWrap.contains(event.target))setAccountMenuOpen(false);
+});
+$("account-logout").addEventListener("click",async()=>{
+  if(!accountAuth||accountMenuBusy)return;
+  accountMenuBusy=true;$("account-logout").disabled=true;$("account-menu-status").hidden=true;
+  try{
+    await accountAuth.signOut();
+    setAccountMenuOpen(false);
+  }catch(error){
+    console.error("Could not sign out of Firebase.",error);
+    $("account-menu-status").textContent=error&&error.message||"Could not sign out. Please try again.";
+    $("account-menu-status").hidden=false;
+  }finally{accountMenuBusy=false;$("account-logout").disabled=false}
+});
+async function initializeFirebaseAccount(){
+  if(!window.firebase||!firebase.auth)throw new Error("Firebase Auth scripts did not load.");
+  const response=await fetch("/api/firebase-config",{headers:{"Accept":"application/json"}});
+  let data;
+  try{data=await response.json()}catch(error){throw new Error("Firebase configuration returned an unreadable response.")}
+  if(!response.ok){
+    const detail=data&&data.error;
+    throw new Error(detail&&detail.message||"Firebase account details are unavailable.");
+  }
+  if(!data.firebaseConfig)throw new Error("Firebase configuration is missing.");
+  if(!firebase.apps.length)firebase.initializeApp(data.firebaseConfig);
+  accountAuth=firebase.auth();
+  accountAuth.onAuthStateChanged(updateSignedInAccount,error=>{
+    console.error("Could not monitor Firebase account state.",error);
+    $("account-menu-status").textContent="Could not load your account details. Refresh the page to retry.";
+    $("account-menu-status").hidden=false;
+    accountWrap.hidden=false;
+  });
+}
+initializeFirebaseAccount().catch(error=>console.error("Could not initialize the account menu.",error));
 function showEditorLoading(detail){
   if(detail)$("editor-loading-detail").textContent=detail;
   $("editor-loading").hidden=false;

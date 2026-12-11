@@ -57,6 +57,19 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,mono
 .btn.primary:hover{background:var(--grnh);filter:none}
 .btn.lg{padding:9px 20px;font-size:16px;line-height:24px}
 .btn.sm{padding:3px 12px;font-size:12px}
+.account-menu-wrap{position:relative;display:flex;align-items:center}
+.account-menu-wrap[hidden],.account-menu[hidden]{display:none}
+.account-trigger{display:flex;align-items:center;gap:7px;max-width:220px;height:32px;padding:3px 8px}
+.account-avatar{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--acs);color:var(--ac);font-size:11px;font-weight:700}
+.account-label{max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.account-chevron{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+.account-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:80;display:grid;gap:4px;width:min(260px,calc(100vw - 24px));padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);box-shadow:0 10px 28px rgba(1,4,9,.3)}
+.account-menu-email{padding:7px 8px;border-bottom:1px solid var(--bd);color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.account-menu-item{width:100%;padding:8px;border:0;border-radius:5px;background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
+.account-menu-item:hover{background:var(--acs);color:var(--ac)}
+.account-menu-item:disabled{opacity:.55;cursor:default}
+.account-menu-status{padding:4px 8px;color:#cf222e;font-size:12px}
+.account-menu-status[hidden]{display:none}
 .btn:focus-visible,.chip:focus-visible,.x:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .row{display:flex;gap:12px;flex-wrap:wrap}
 /* sections */
@@ -157,7 +170,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 .india{display:inline-flex;align-items:center;gap:10px;padding:10px 22px;margin-bottom:14px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-size:16px;font-weight:600;box-shadow:inset 0 3px 0 #ff9933,inset 0 -3px 0 #138808}
 .india svg{width:26px;height:17px;flex:none;color:var(--mut)}
 @media (max-width:720px){.nav{display:none}}
-@media (max-width:480px){.grid{grid-template-columns:1fr}.ext{display:none}.in{padding:12px 16px}}
+@media (max-width:480px){.grid{grid-template-columns:1fr}.ext{display:none}.in{padding:12px 16px}.account-trigger{max-width:142px;padding:3px 6px}.account-label{max-width:72px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 <link rel="stylesheet" href="auth-dialog.css">
@@ -169,6 +182,18 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
   <nav class="nav"><a href="#top">Overview</a><a href="#features">Features</a><a href="#pricing">Pricing</a></nav>
   <div class="end">
     <button class="btn sm dbtn" type="button">Donate</button>
+    <div class="account-menu-wrap" id="account-menu-wrap" hidden>
+      <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
+        <span class="account-avatar" id="account-avatar" aria-hidden="true">A</span>
+        <span class="account-label" id="account-label">Account</span>
+        <svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden>
+        <div class="account-menu-email" id="account-menu-email"></div>
+        <button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button>
+        <p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
     <button class="btn sm tgl" type="button" aria-label="Switch colour theme">Dark</button>
   </div>
 </div></header>
@@ -451,6 +476,46 @@ function stopVerificationPolling(){
   if(verificationTimer){clearInterval(verificationTimer);verificationTimer=null}
   verificationCheckBusy=false;
 }
+let accountMenuBusy=false;
+function setAccountMenuOpen(open){
+  $("account-menu").hidden=!open;
+  $("account-trigger").setAttribute("aria-expanded",String(open));
+}
+function updateSignedInAccount(user){
+  if(!user){
+    $("account-menu-wrap").hidden=true;
+    setAccountMenuOpen(false);
+    return;
+  }
+  const name=String(user.displayName||user.email||"Account").trim();
+  $("account-label").textContent=name;
+  $("account-label").title=user.email||name;
+  $("account-avatar").textContent=Array.from(name)[0].toUpperCase();
+  $("account-menu-email").textContent=user.email||name;
+  $("account-menu-status").hidden=true;
+  $("account-menu-wrap").hidden=false;
+}
+$("account-trigger").addEventListener("click",()=>setAccountMenuOpen($("account-menu").hidden));
+$("account-menu-wrap").addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!$("account-menu").hidden){
+    event.preventDefault();event.stopPropagation();setAccountMenuOpen(false);$("account-trigger").focus();
+  }
+});
+document.addEventListener("pointerdown",event=>{
+  if(!$("account-menu-wrap").contains(event.target))setAccountMenuOpen(false);
+});
+$("account-logout").addEventListener("click",async()=>{
+  if(!firebaseAuth||accountMenuBusy)return;
+  accountMenuBusy=true;$("account-logout").disabled=true;$("account-menu-status").hidden=true;
+  try{
+    await firebaseAuth.signOut();
+    setAccountMenuOpen(false);
+  }catch(error){
+    console.error("Could not sign out of Firebase.",error);
+    $("account-menu-status").textContent=authError(error);
+    $("account-menu-status").hidden=false;
+  }finally{accountMenuBusy=false;$("account-logout").disabled=false}
+});
 function hideVerificationDialog(){
   stopVerificationPolling();
   if(vdlg.open)vdlg.close();
@@ -480,6 +545,7 @@ async function checkEmailVerification(){
   }finally{verificationCheckBusy=false}
 }
 async function onFirebaseAuthStateChanged(user){
+  updateSignedInAccount(user);
   if(!user){
     hideVerificationDialog();
     return;
