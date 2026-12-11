@@ -179,6 +179,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 #dlg.donation-host .td-dialog{width:100%;max-width:100%;max-height:min(84svh,780px)}
 #dlg.donation-host .donation-toast{position:fixed;top:max(16px,env(safe-area-inset-top,0px));left:50%;z-index:2;width:min(520px,calc(100vw - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(20,25,35,.96);box-shadow:0 12px 36px rgba(0,0,0,.4);color:#fff;font-size:14px;text-align:center;pointer-events:none}
 #dlg.donation-host .donation-toast[hidden]{display:none}
+#app-toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;z-index:10000;width:min(520px,calc(100vw - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid var(--bd);border-radius:12px;background:var(--fg);box-shadow:0 12px 36px rgba(0,0,0,.3);color:var(--bg);font-size:14px;text-align:center}
+#app-toast[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="auth-dialog.css">
 </head>
@@ -262,6 +264,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);mar
 <dialog id="dlg" class="donation-host" aria-label="Donate to Trexel PDF">
   <div class="donation-toast" id="donation-toast" role="status" aria-live="polite" hidden></div>
 </dialog>
+<div id="app-toast" role="status" aria-live="polite" hidden></div>
 
 <dialog id="pdlg" aria-labelledby="pt">
   <div class="dh"><h2 id="pt">Confirm your purchase</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
@@ -368,9 +371,10 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
 /* Donation dialog */
 const dlg=$("dlg");
 const donationToast=$("donation-toast");
-let donationComponent=null,donationComponentReady=null,donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null;
+let donationComponent=null,donationComponentReady=null,donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null,closingDonationForCheckout=false;
 dlg.addEventListener("close",()=>{
   clearTimeout(donationToastTimer);donationToastTimer=null;donationToast.hidden=true;
+  if(closingDonationForCheckout)return;
   donationCheckoutGeneration++;
   if(donationCheckoutController){donationCheckoutController.abort();donationCheckoutController=null}
   setDonationCheckoutBusy(false);
@@ -482,11 +486,11 @@ async function openDlg(){
   }
 }
 function showDonationCheckoutNote(text){
-  if(!dlg.open)return;
-  donationToast.textContent=text;
-  donationToast.hidden=false;
+  const toast=dlg.open?donationToast:$("app-toast");
+  toast.textContent=text;
+  toast.hidden=false;
   clearTimeout(donationToastTimer);
-  donationToastTimer=setTimeout(()=>{donationToast.hidden=true},6000);
+  donationToastTimer=setTimeout(()=>{toast.hidden=true},6000);
 }
 function setDonationCheckoutBusy(busy){
   donationCheckoutBusy=busy;
@@ -564,7 +568,7 @@ async function startRazorpayCheckout(amount,user){
       description:"Donation",
       order_id:order.orderId,
       prefill:{email:user.email||""},
-      theme:{color:"#2ea043"},
+      theme:{color:getComputedStyle(root).getPropertyValue("--ac").trim()||"#0969da"},
       handler:async function(payment){
         paymentResponseReceived=true;
         activeRazorpayCheckout=null;
@@ -599,7 +603,11 @@ async function startRazorpayCheckout(amount,user){
       setDonationCheckoutBusy(false);
     });
     checkout.open();
+    closingDonationForCheckout=true;
+    if(dlg.open)dlg.close();
+    closingDonationForCheckout=false;
   }catch(error){
+    closingDonationForCheckout=false;
     if(generation!==donationCheckoutGeneration)return;
     activeRazorpayCheckout=null;
     console.error("Could not start Razorpay donation checkout.",error);
