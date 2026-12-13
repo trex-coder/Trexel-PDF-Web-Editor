@@ -2,358 +2,566 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Trexel PDF (web version) – Replace visible text in PDFs</title>
-<meta name="description" content="Trexel PDF is a browser-based PDF editor with visible text replacement overlays, merge and split, fill and sign, redaction, batch text replacement, and local document history.">
-<meta name="claude:search" content="Trexel PDF is a browser-based PDF editor. It supports visible text replacement overlays, merge and split, fill and sign, redaction, multi-document tabs, batch text replacement, local version snapshots, and a browser-only signature activity log. Original PDF text may remain searchable. Password-protected exports and cloud sync are not available.">
+<title>Trexel PDF – Replace visible text in PDFs</title>
+<meta name="description" content="Trexel PDF is a browser-based PDF editor: replace visible text, fill, sign, redact, merge and split.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{
   color-scheme:light;
-  --bg:#ffffff;--fg:#1f2328;--mut:#59636e;--bd:#d1d9e0;--sub:#f6f8fa;--hdr:#f6f8fa;
-  --ac:#0969da;--acs:#ddf4ff;--grn:#1f883d;--grnh:#1a7f37;--ok:#1a7f37;
-  --add:#dafbe1;--addn:#aceebb;--del:#ffebe9;--deln:#ffcecb;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f4f6fb;--surf:#fff;--ink:#0e1424;--mut:#5a6478;--line:#dde2ee;--soft:#eaeef7;
+  --ac:#2f56e8;--acs:#e4eaff;--ok:#0f9d6b;--oks:#dcf7ec;--bad:#d6334a;--bads:#fde4e8;
+  --sh:0 1px 2px rgba(14,20,36,.06),0 12px 32px -12px rgba(14,20,36,.18);
+  --disp:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
+  --ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--bd:#3d444d;--sub:#151b23;--hdr:#010409;
-  --ac:#4493f8;--acs:rgba(56,139,253,.15);--grn:#238636;--grnh:#2ea043;--ok:#3fb950;
-  --add:rgba(46,160,67,.15);--addn:rgba(46,160,67,.4);--del:rgba(248,81,73,.1);--deln:rgba(248,81,73,.4);
+  --bg:#0a0e1a;--surf:#121829;--ink:#eef1fa;--mut:#9aa4bd;--line:#252d45;--soft:#182036;
+  --ac:#7b97ff;--acs:#1b2650;--ok:#3ddba0;--oks:#10382c;--bad:#ff7a8d;--bads:#40161f;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--bd:#3d444d;--sub:#151b23;--hdr:#010409;
-    --ac:#4493f8;--acs:rgba(56,139,253,.15);--grn:#238636;--grnh:#2ea043;--ok:#3fb950;
-    --add:rgba(46,160,67,.15);--addn:rgba(46,160,67,.4);--del:rgba(248,81,73,.1);--deln:rgba(248,81,73,.4);
-  }
-}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0a0e1a;--surf:#121829;--ink:#eef1fa;--mut:#9aa4bd;--line:#252d45;--soft:#182036;
+  --ac:#7b97ff;--acs:#1b2650;--ok:#3ddba0;--oks:#10382c;--bad:#ff7a8d;--bads:#40161f;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);
+}}
 *,*::before,*::after{box-sizing:inherit}
-html{scroll-behavior:smooth;scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hdr);z-index:30}
-a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
-h1,h2,h3,h4,p{margin:0}
-.mut{color:var(--mut)}.sm{font-size:12px}
-code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
-.wrap{max-width:1012px;margin:0 auto}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.mut{color:var(--mut)}
 /* header */
-.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--hdr);border-bottom:1px solid var(--bd)}
-.in{width:100%;max-width:none;margin:0;padding:12px 32px;display:flex;align-items:center;gap:16px}
-.logo{display:flex;align-items:center;gap:10px;color:var(--fg);font-weight:600;font-size:16px}
-.logo:hover{text-decoration:none}
-.logo svg{width:28px;height:28px;flex:none}
-.logo .m{fill:var(--ac)}.logo .t{stroke:#fff}
-.nm{display:flex;flex-direction:column;line-height:1.15}
-.nm small{font-size:11px;font-weight:500;color:var(--mut)}
-.nav{display:flex;gap:16px;margin-left:8px}
-.nav a{color:var(--fg);font-weight:500}
-.end{margin-left:auto;display:flex;gap:8px}
-/* buttons */
-.btn{display:inline-block;font:inherit;font-weight:500;font-size:14px;line-height:20px;padding:5px 16px;color:var(--fg);background:var(--sub);border:1px solid var(--bd);border-radius:6px;cursor:pointer;text-align:center}
-.btn:hover{text-decoration:none;filter:brightness(.96)}
-.btn.primary{background:var(--grn);color:#fff;border-color:rgba(31,35,40,.15)}
-.btn.primary:hover{background:var(--grnh);filter:none}
-.btn.lg{padding:9px 20px;font-size:16px;line-height:24px}
-.btn.sm{padding:3px 12px;font-size:12px}
+.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;padding:12px 0;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+.hd .wrap{display:flex;align-items:center;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;font:700 19px var(--disp);letter-spacing:-.01em}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--ac);color:#fff;font-style:normal;font:700 17px var(--disp)}
+.nav{display:flex;gap:6px;margin-left:12px}
+.nav a{padding:6px 12px;border-radius:99px;color:var(--mut);font-weight:500;font-size:15px;transition:background .2s,color .2s}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+.end{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surf);font-weight:600;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{border-color:var(--ac);transform:translateY(-1px)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{box-shadow:0 8px 20px -8px var(--ink)}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.lg{padding:14px 24px;font-size:16px;border-radius:14px}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:10px}
+.ico{width:38px;height:38px;padding:0;border-radius:50%}
+/* hero */
+.hero{padding:72px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border:1px solid var(--line);border-radius:99px;background:var(--surf);font-size:14px;font-weight:500;margin-bottom:22px}
+.tag b{background:var(--acs);color:var(--ac);border-radius:99px;padding:1px 10px;font-size:13px}
+h1{font:700 clamp(38px,5.6vw,64px)/1.02 var(--disp);letter-spacing:-.035em;margin-bottom:20px}
+.lead{font-size:19px;color:var(--mut);max-width:44ch;margin-bottom:30px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.fine{margin-top:18px;font-size:14px;color:var(--mut)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* live doc */
+.stage{position:relative}
+.doc{background:var(--surf);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--soft);font-size:13px}
+.dots{display:flex;gap:6px;margin-right:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.bar .mono{font-family:var(--mono);font-weight:500}
+.bar .st{margin-left:auto;color:var(--mut)}
+.page{padding:28px 30px 30px;font-family:var(--mono);font-size:14px;display:grid;gap:12px}
+.page .ln{display:flex;justify-content:space-between;gap:16px;padding:2px 0}
+.page .big{font:700 22px var(--disp)}
+.total{position:relative;display:flex;justify-content:space-between;gap:16px;padding:10px 12px;margin:4px -12px;border-radius:10px;outline:1.5px dashed transparent;transition:outline-color .3s,background .3s}
+.total.edit{outline-color:var(--ac);background:var(--acs)}
+.total.done{background:var(--oks);outline-color:var(--ok)}
+.val{position:relative;font-weight:500}
+.val s{color:var(--bad);text-decoration-thickness:2px;margin-right:8px;display:none}
+.total.done .val s{display:inline}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--ac);vertical-align:-3px;margin-left:1px;animation:bl 1s steps(2) infinite}
+.total.done .caret{display:none}
+@keyframes bl{50%{opacity:0}}
+.chip{position:absolute;right:-14px;bottom:-18px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;box-shadow:var(--sh)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.replay{margin-left:auto;border:0;background:none;color:var(--ac);font-weight:600;font-size:13px;cursor:pointer}
+/* sections */
+.sec{padding:72px 0}
+.sh2{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:32px;flex-wrap:wrap}
+h2{font:700 clamp(28px,4vw,42px)/1.1 var(--disp);letter-spacing:-.03em;max-width:18ch}
+.sub{color:var(--mut);max-width:40ch}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.cell{grid-column:span 2;position:relative;display:flex;flex-direction:column;gap:6px;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surf);transition:border-color .2s,transform .2s;overflow:hidden}
+.cell:hover{border-color:var(--ac);transform:translateY(-2px)}
+.cell.w{grid-column:span 3}
+.cell.f6{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px}.cell.f6 .ci{margin:0;flex:none}.cell.f6 p{max-width:60ch}
+.cell h3{font:700 20px var(--disp);letter-spacing:-.01em}
+.cell p{color:var(--mut);font-size:15px;max-width:38ch}
+.ci{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--acs);color:var(--ac);margin-bottom:14px}
+.ci svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.redact{display:flex;gap:6px;margin-top:14px}.redact i{height:10px;border-radius:3px;background:var(--ink)}.redact i:nth-child(2){background:var(--line)}
+/* plans */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.plan{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--surf)}
+.plan.pro{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan.pro .mut,.plan.pro li{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.plan h3{font:700 22px var(--disp);display:flex;align-items:center;gap:10px}
+.soon{font:600 12px var(--ui);padding:2px 10px;border-radius:99px;background:var(--ac);color:#fff}
+.price{font:700 52px/1 var(--disp);letter-spacing:-.04em;margin:18px 0 4px}
+.price small{font:500 16px var(--ui);letter-spacing:0;opacity:.7}
+.plan ul{list-style:none;margin:22px 0 26px;padding:0;display:grid;gap:10px;flex:1}
+.plan li{display:flex;gap:10px;font-size:15px}
+.plan li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--oks) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.3 2.6 2.6L12 5.4' fill='none' stroke='%230f9d6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.plan.pro li::before{background-color:#ffffff22}
+.cta{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:20px;padding:26px 30px;border-radius:22px;background:var(--acs);border:1px solid var(--line)}
+.cta p{font:700 22px/1.2 var(--disp);letter-spacing:-.02em;max-width:26ch}
+footer{padding:48px 0 56px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:14px}
+.badges{display:flex;gap:10px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.badges span{padding:8px 18px;border:1px solid var(--line);border-radius:99px;background:var(--surf);color:var(--ink);font-weight:600;font-size:15px}
+/* dialogs */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:calc(100vw - 24px);max-height:calc(100svh - 24px);overflow:visible}
+dialog::backdrop{background:rgba(6,9,20,0);backdrop-filter:blur(0);transition:background .35s,backdrop-filter .35s,overlay .35s allow-discrete,display .35s allow-discrete}
+dialog[open]::backdrop{background:rgba(6,9,20,.62);backdrop-filter:blur(8px)}
+@starting-style{dialog[open]::backdrop{background:rgba(6,9,20,0);backdrop-filter:blur(0)}}
+dialog{opacity:0;transform:translateY(20px) scale(.95);transition:opacity .25s,transform .4s cubic-bezier(.2,.9,.3,1.12),overlay .4s allow-discrete,display .4s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(20px) scale(.95)}}
+.card{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);overflow:hidden}
+.x{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--soft);cursor:pointer;font-size:20px;line-height:1}
+.x:hover{background:var(--line)}
+#ldlg .card{display:grid;grid-template-columns:1fr 1fr;width:min(860px,calc(100vw - 24px))}
+.lm{padding:38px 36px}
+.lm h2{font-size:28px;max-width:none;margin-bottom:6px}
+.sso{display:grid;gap:10px;margin:22px 0 16px}
+.sso .btn{width:100%}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:6px 0 16px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.f{position:relative;margin-bottom:12px}
+.f input{width:100%;padding:22px 14px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+.f label{position:absolute;left:14px;top:14px;color:var(--mut);font-size:15px;pointer-events:none;transition:all .15s}
+.f input:focus,.f input:not(:placeholder-shown){outline:0}
+.f input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.f input:focus+label,.f input:not(:placeholder-shown)+label{top:6px;font-size:12px;color:var(--ac)}
+.bars{display:flex;gap:4px;margin:-2px 0 16px}.bars i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .2s}
+.bars[data-l="1"] i:nth-child(-n+1){background:var(--bad)}.bars[data-l="2"] i:nth-child(-n+2){background:#e8a317}.bars[data-l="3"] i:nth-child(-n+3){background:#7cc242}.bars[data-l="4"] i{background:var(--ok)}
+.sw{margin-top:16px;text-align:center;font-size:14px;color:var(--mut)}.sw a{color:var(--ac);font-weight:600}
+.side{position:relative;padding:38px 32px;background:linear-gradient(155deg,#1b2a78,#2f56e8 60%,#5f7dff);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden}
+.side h3{font:700 24px/1.15 var(--disp);letter-spacing:-.02em}
+.side p{opacity:.8;font-size:15px;margin-top:8px}
+.mini{background:#fff;color:#0e1424;border-radius:14px;padding:16px;display:grid;gap:9px;box-shadow:0 20px 40px -16px rgba(0,0,0,.5);transform:rotate(-2deg)}
+.mini span{display:block;height:7px;border-radius:4px;background:#d9dfee}
+.mini .hl{background:#fff0a8;padding:3px 0;border-radius:4px}
+.mini svg{width:96px;height:30px}.mini path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 3s ease-in-out infinite}
+@keyframes draw{60%,100%{stroke-dashoffset:0}}
+
+/* modern motion + boxes */
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--a:360deg}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes fl{50%{transform:translateY(-7px)}}
+@keyframes drift{to{transform:translate3d(-26px,18px,0) scale(1.07)}}
+@keyframes blob{to{transform:translate(-40px,50px) scale(1.25)}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes fill{from{width:0}}
+@keyframes sw{from{transform:scaleX(0)}}
+@keyframes sh{to{transform:translateX(100%)}}
+.hero{position:relative;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-60px 0 auto;height:540px;z-index:-1;pointer-events:none;background:radial-gradient(520px 280px at 18% 25%,color-mix(in srgb,var(--ac) 24%,transparent),transparent),radial-gradient(440px 260px at 86% 12%,color-mix(in srgb,var(--ok) 18%,transparent),transparent);animation:drift 14s ease-in-out infinite alternate}
+.hd{transition:box-shadow .3s}.hd.sc{box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
+.btn:active{transform:scale(.97)}
+.btn.pri,.btn.ac{position:relative;overflow:hidden}
+.btn.pri::after,.btn.ac::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn.pri:hover::after,.btn.ac:hover::after{transform:translateX(120%)}
+.doc{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out;will-change:transform}
+.chip{animation:fl 4.5s ease-in-out infinite}
+.cell>*,.plan>*{position:relative}
+.cell::before,.plan::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 17%,transparent),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+.cell:hover::before,.plan:hover::before{opacity:1}
+.ci{transition:transform .35s cubic-bezier(.3,1.7,.5,1)}.cell:hover .ci{transform:rotate(-7deg) scale(1.1)}
+.redact i{transform-origin:left}.cell:hover .redact i{animation:sw .6s cubic-bezier(.2,.8,.2,1) both}.cell:hover .redact i:nth-child(2){animation-delay:.12s}
+.rv{opacity:0;transform:translateY(22px) scale(.98);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*70ms)}
+.rv.in{opacity:1;transform:none}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 72%,var(--ac) 88%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin 7s linear infinite}
+dialog[open] .st{animation:up .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms + 140ms)}
+.side>*{position:relative;z-index:1}
+.side::before,.side::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;filter:blur(55px);opacity:.5;animation:blob 9s ease-in-out infinite alternate}
+.side::before{background:#7ad7ff;top:-90px;right:-70px}.side::after{background:#a78bff;bottom:-110px;left:-70px;animation-delay:-4s}
+.f input{transition:border-color .2s,box-shadow .25s}
+#pw{padding-right:48px}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
+.eye:hover{background:var(--soft)}.eye[aria-pressed="true"]{color:var(--ac)}
+.go .lb{transition:opacity .2s}
+.go .sp,.go .ck{position:absolute;opacity:0;transform:scale(.5);transition:opacity .25s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.go .sp{width:20px;height:20px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%}
+.go.load .sp{opacity:1;transform:none;animation:rot .7s linear infinite}
+.go .ck{width:22px;height:22px}.go.ok .ck{opacity:1;transform:none}
+.go.load .lb,.go.ok .lb{opacity:0}
+.go.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+/* donation dialog: simple sheet */
+@keyframes beat{0%,60%,100%{transform:scale(1)}70%{transform:scale(1.18)}80%{transform:scale(1)}90%{transform:scale(1.12)}}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+#donate .card{width:min(420px,calc(100vw - 24px));padding:32px 28px 24px;text-align:center}
+#donate .card::after{display:none}
+#donate .card::before{content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;background:radial-gradient(280px 150px at 50% 0,color-mix(in srgb,var(--ac) 24%,transparent),transparent)}
+#donate .card>*{position:relative}
+.dn-ic{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 16px;border-radius:50%;background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh);color:var(--bad)}
+.dn-ic svg{width:26px;height:26px;animation:beat 2.6s ease-in-out infinite}
+#donate h2{font-size:26px;max-width:none;margin:0 0 6px}
+#donate p.mut{font-size:15px;max-width:32ch;margin:0 auto}
+.dn-p{margin:26px 0 8px}
+.dn-p .t{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:8px}
+.dn-p b{color:var(--ink);font-weight:600}
+.bar2{height:6px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar2 i{display:block;height:100%;width:42%;border-radius:4px;background:var(--ac)}
+dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
+.dn-next{text-align:left;font-size:13px;color:var(--mut);margin-bottom:24px}
+.dn-in{position:relative;margin-bottom:12px}
+.dn-in span{position:absolute;left:18px;top:50%;transform:translateY(-50%);font:700 26px var(--disp);color:var(--mut)}
+.dn-in input{width:100%;padding:14px 16px 14px 44px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:700 28px var(--disp);letter-spacing:-.02em;transition:border-color .2s,box-shadow .25s}
+.dn-in input:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px var(--acs)}
+.dn-chips{display:flex;gap:8px;margin-bottom:20px}
+.dn-chips button{flex:1;padding:9px 0;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-weight:600;font-size:15px;transition:border-color .15s,background .15s,transform .15s}
+.dn-chips button:hover{border-color:var(--ac)}.dn-chips button:active{transform:scale(.95)}
+.dn-chips button[aria-pressed="true"]{border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.dn-go{width:100%}
+.dn-later{display:block;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--mut);font-weight:500;font-size:14px;cursor:pointer}
+.dn-later:hover{color:var(--ink)}
+@media (max-width:520px){#donate{margin:auto 0 0;max-width:100vw;width:100vw}#donate .card{width:100%;border-radius:26px 26px 0 0;border-bottom:0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
+.pf{gap:8px}.pf h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .btn{margin-top:auto;align-self:flex-start}.pf p{margin-bottom:14px}
+.cell.w.pf{min-height:210px}
+.cell.off:hover{transform:none;border-color:var(--line)}.cell.off::before{display:none}
+.cell.off .ci{background:var(--soft);color:var(--mut)}.cell.off:hover .ci{transform:none}
+.cell.off h3,.cell.off p{opacity:.75}
+.cell.rec{border-color:var(--ac)}
+/* tool explorer */
+.fx{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:stretch}
+.tl6{display:grid;gap:4px;align-content:start}
+.tl6 button{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;text-align:left;padding:12px 16px;border:1px solid transparent;border-radius:18px;background:transparent;cursor:pointer;transition:background .25s,border-color .25s,box-shadow .25s}
+.tl6 button:hover{background:var(--soft)}
+.tl6 button[aria-selected="true"]{background:var(--surf);border-color:var(--line);box-shadow:var(--sh)}
+.tl6 .ci{margin:0;transition:background .25s,color .25s}
+.tl6 button[aria-selected="true"] .ci{background:var(--ac);color:#fff}
+.tn b{display:block;font:700 18px/1.3 var(--disp);letter-spacing:-.01em;padding-top:9px}
+.tn small{display:block;max-height:0;opacity:0;overflow:hidden;color:var(--mut);font-size:15px;line-height:1.5;transition:max-height .4s,opacity .3s,margin .3s}
+.tl6 button[aria-selected="true"] small{max-height:6em;opacity:1;margin:4px 0 6px}
+.pr{display:none;position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:3px;background:var(--ac);transform-origin:left}
+.tl6 button[aria-selected="true"] .pr{display:block;animation:prog 6s linear both}
+.fx:hover .pr,.fx:focus-within .pr{animation-play-state:paused}
+@keyframes prog{from{transform:scaleX(0)}}
+.stg{position:relative;display:grid;min-height:380px;border:1px solid var(--line);border-radius:26px;background:var(--soft);box-shadow:var(--sh);overflow:hidden}
+.stg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px}
+.sc{display:none;position:relative;align-self:center;justify-self:center;width:min(340px,86%);margin:36px 0;padding:26px;border:1px solid var(--line);border-radius:14px;background:var(--surf);box-shadow:var(--sh)}
+.sc.on{display:grid;gap:13px;animation:up .5s both}
+.pl{display:block;height:9px;border-radius:5px;background:var(--line)}
+.w90{width:90%}.w70{width:70%}.w60{width:60%}.w45{width:45%}
+.tl{display:flex;justify-content:space-between;padding:10px 12px;margin:2px -12px;border-radius:10px;font:500 14px var(--mono);background:var(--acs);outline:1.5px solid var(--ac)}
+.sw2{position:relative;min-width:84px;text-align:right}
+.sw2 s{color:var(--bad);animation:o1 2.4s var(--d,.6s) both}
+.sw2 b{position:absolute;right:0;font-weight:500;color:var(--ok);animation:o2 2.4s var(--d,.6s) both}
+@keyframes o1{0%,25%{opacity:1}50%,100%{opacity:0}}
+@keyframes o2{0%,25%{opacity:0;transform:translateY(6px)}60%,100%{opacity:1;transform:none}}
+.im{position:relative;height:120px;width:72%;margin:8px auto 4px;border-radius:10px;background:linear-gradient(135deg,#7ab8ff,#8b7bff);outline:2px solid var(--ac);outline-offset:4px;animation:drop 1s .3s cubic-bezier(.2,.8,.2,1.2) both}
+.im::before{content:"";position:absolute;left:12%;bottom:0;border:solid transparent;border-width:0 38px 54px;border-bottom-color:rgba(255,255,255,.55)}
+.im i{position:absolute;width:10px;height:10px;border:2px solid var(--ac);border-radius:3px;background:#fff;animation:up .4s 1.2s both}
+.im i:nth-child(1){left:-9px;top:-9px}.im i:nth-child(2){right:-9px;top:-9px}.im i:nth-child(3){left:-9px;bottom:-9px}.im i:nth-child(4){right:-9px;bottom:-9px}
+@keyframes drop{from{opacity:0;transform:translateY(-36px) scale(1.25) rotate(9deg)}to{transform:rotate(-3deg)}}
+.mg{position:relative;display:grid;place-items:center;height:150px}
+.pgm{position:absolute;display:grid;gap:8px;align-content:start;width:88px;height:116px;padding:14px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surf);box-shadow:var(--sh)}
+.pgm.a{animation:ma 1.3s .3s cubic-bezier(.2,.8,.2,1) both}.pgm.b{animation:mb 1.3s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ma{from{transform:translateX(-96px) rotate(-7deg)}to{transform:translateX(-6px) rotate(-4deg)}}
+@keyframes mb{from{transform:translateX(96px) rotate(7deg)}to{transform:translateX(6px) rotate(3deg)}}
+.mgl{margin:0;text-align:center;font:500 13px var(--mono);color:var(--mut);animation:up .5s 1.5s both}
+.fl{display:grid;gap:6px}.fl label{margin:0;font-size:12px;font-weight:600;color:var(--mut)}
+.fi{height:42px;padding:9px 12px;border:1.5px solid var(--ac);border-radius:10px;background:var(--bg);box-shadow:0 0 0 4px var(--acs);font:500 15px var(--mono)}
+.ty{display:inline-block;width:0;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:2px solid var(--ac);animation:ty 1s steps(8) .4s forwards}
+@keyframes ty{to{width:8ch}}
+.sg svg{display:block;width:150px;height:46px}.sg path{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s 1.7s ease-in-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.tx{display:flex;gap:12px;font:500 14px var(--mono)}.tx span{width:62px;color:var(--mut)}
+.tx em{position:relative;font-style:normal}.rd i{position:absolute;inset:-2px -4px;border-radius:3px;background:var(--ink);transform-origin:left;animation:sw .55s cubic-bezier(.2,.8,.2,1) var(--d,.6s) both}
+.bt{display:grid;gap:10px;margin:-6px 0}
+.bf{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:500 13px var(--mono)}
+.bf .sw2{margin-left:auto;min-width:92px}
+.bf svg{flex:none;width:18px;height:18px;color:var(--ok);animation:up .4s calc(var(--d,.6s) + 1s) both}
+@media (max-width:860px){.fx{grid-template-columns:1fr}.stg{order:-1;min-height:340px}}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:100;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;transition:all .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:860px){
+  .hero .wrap,.plans{grid-template-columns:1fr}
+  .bento{grid-template-columns:repeat(2,1fr)}.cell,.cell.w,.cell.f6{grid-column:span 1}.cell.f6{flex-direction:column;align-items:flex-start}
+  #ldlg .card{grid-template-columns:1fr}.side{display:none}
+  .nav{display:none}.hero{padding-top:40px}
+}
+@media (max-width:520px){.bento{grid-template-columns:1fr}.chip{right:8px}.hd .wrap{gap:8px}.end{gap:6px}.logo{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+#vdlg{width:min(480px,calc(100vw - 24px));padding:0;border:0;background:transparent;overflow:visible}
+#vdlg .tv-dialog{position:relative;padding:32px;border:1px solid var(--line);border-radius:24px;background:var(--surf);box-shadow:var(--sh)}
+#vdlg .tv-body{display:grid;gap:14px;padding-top:20px}
+#vdlg .tv-body h2{font-size:26px;max-width:none}
+#vdlg .tv-chip{padding:10px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+#vdlg .tv-status{color:var(--mut)}
+#vdlg .tv-close{position:absolute;right:12px;top:12px}
+.login-form{display:grid;gap:4px}
+#ldlg .tx-status{margin:0 0 10px}
+#pdlg .card{display:block}
 .account-menu-wrap{position:relative;display:flex;align-items:center}
 .account-menu-wrap[hidden],.account-menu[hidden]{display:none}
-.account-trigger{display:flex;align-items:center;gap:7px;max-width:220px;height:32px;padding:3px 8px}
+.account-trigger{display:flex;align-items:center;gap:7px;max-width:220px;padding:3px 8px}
 .account-avatar{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--acs);color:var(--ac);font-size:11px;font-weight:700}
 .account-label{max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .account-chevron{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
-.account-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:80;display:grid;gap:4px;width:min(260px,calc(100vw - 24px));padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);box-shadow:0 10px 28px rgba(1,4,9,.3)}
-.account-menu-email{padding:7px 8px;border-bottom:1px solid var(--bd);color:var(--mut);font-size:12px;overflow-wrap:anywhere}
-.account-menu-item{width:100%;padding:8px;border:0;border-radius:5px;background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer}
-.account-menu-item:hover{background:var(--acs);color:var(--ac)}
-.account-menu-item:disabled{opacity:.55;cursor:default}
-.account-menu-status{padding:4px 8px;color:#cf222e;font-size:12px}
-.account-menu-status[hidden]{display:none}
-.btn:focus-visible,.chip:focus-visible,.x:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.row{display:flex;gap:12px;flex-wrap:wrap}
-/* sections */
-.sec{padding:72px 24px}
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.pill{display:inline-block;border:1px solid var(--ac);background:var(--acs);color:var(--ac);border-radius:2em;padding:2px 12px;font-size:12px;font-weight:500;margin-bottom:20px}
-h1{font-size:clamp(32px,5.2vw,48px);line-height:1.15;font-weight:600;letter-spacing:-.02em;margin-bottom:16px}
-.lead{font-size:18px;line-height:1.55;color:var(--mut);max-width:46ch;margin-bottom:28px}
-h2{font-size:clamp(24px,3.6vw,32px);line-height:1.25;font-weight:600;margin-bottom:8px}
-.sub{color:var(--mut);font-size:16px;margin-bottom:32px}
-/* diff mock */
-.file{border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--bg)}
-.fh{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--sub);border-bottom:1px solid var(--bd);font-size:13px}
-.fh svg{width:16px;height:16px;fill:var(--mut);flex:none}
-.fh .chg{margin-left:auto;color:var(--mut);font-size:12px}
-.r{display:grid;grid-template-columns:48px 22px 1fr;font:12px/22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.r .n{text-align:right;padding-right:10px;color:var(--mut)}
-.r .s{text-align:center;color:var(--mut)}
-.r.add{background:var(--add)}.r.add .n{background:var(--addn)}
-.r.del{background:var(--del)}.r.del .n{background:var(--deln)}
-.r code{white-space:pre-wrap}
-/* features */
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:64px}
-.card{display:block;color:var(--fg);text-decoration:none;border:1px solid var(--bd);border-radius:6px;padding:16px;background:var(--bg)}
-.card:hover{border-color:var(--ac);text-decoration:none}
-.ic{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:6px;background:var(--sub);margin-bottom:12px;color:var(--mut)}
-.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.card h3{font-size:14px;font-weight:600;margin-bottom:4px}
-.card p{font-size:13px;color:var(--mut)}
-/* plans */
-.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:0 0 40px}
-.plan{border:1px solid var(--bd);border-radius:6px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-.plan.pro{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.ph{padding:20px;background:var(--sub);border-bottom:1px solid var(--bd)}
-.pt{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.pt h3{font-size:20px;font-weight:600}
-.lbl{border:1px solid var(--ok);color:var(--ok);border-radius:2em;padding:0 8px;font-size:12px;font-weight:500}
-.pr{font-size:32px;line-height:1.2;font-weight:600}
-.ps{font-size:12px;color:var(--mut)}
-.plan ul{list-style:none;margin:0;padding:16px 20px 8px;flex:1}
-.plan li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px}
-.plan li svg{width:16px;height:16px;flex:none;margin-top:3px}
-.plan li.y svg{fill:var(--ok)}
-.plan li.lk{color:var(--mut)}.plan li.lk svg{fill:none;stroke:var(--mut);stroke-width:1.5}
-.note{margin:4px 20px 12px;padding:8px 12px;border:1px solid var(--ac);background:var(--acs);border-radius:6px;font-size:13px}
-.plan .btn{margin:8px 20px 20px}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border:1px solid var(--bd);border-radius:6px;background:var(--sub);padding:20px 24px}
-.foot p{font-size:16px;max-width:44ch}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-/* dialogs */
-dialog{border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);padding:0;width:min(480px,94vw);max-height:90svh;overflow:auto;box-shadow:0 8px 24px rgba(1,4,9,.4);font-family:inherit}
-dialog::backdrop{background:rgba(1,4,9,.6)}
-.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--bd)}
-.dh h2{font-size:16px;margin:0}
-.x{font:inherit;font-size:22px;line-height:1;background:none;border:0;color:var(--mut);cursor:pointer;padding:2px 8px;border-radius:6px}
-.x:hover{background:var(--sub)}
-.db{padding:16px 20px 20px}
-.db p{margin:0 0 16px}
-.dfoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--bd);background:var(--sub)}
-.amt b{font-size:24px;font-weight:600}
-.meter{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin:10px 0 6px}
-.meter i{display:block;height:100%;background:var(--grn)}
-.gt{font-size:14px;font-weight:600;margin:20px 0 10px}
-.tree,.tree ul{list-style:none;margin:0;padding:0}
-.tree ul{margin-left:7px;padding-left:20px;border-left:1px solid var(--bd)}
-.tree li{position:relative;padding:4px 0;font-size:13px}
-.tree ul>li::before{content:"";position:absolute;left:-20px;top:15px;width:14px;border-top:1px solid var(--bd)}
-.tree ul>li:last-child::after{content:"";position:absolute;left:-21px;top:16px;bottom:0;width:2px;background:var(--bg)}
-.tree b{font-weight:600;color:var(--ac)}
-.ck{position:relative;display:inline-block;width:14px;height:14px;border:1.5px solid var(--bd);border-radius:50%;margin-right:8px;vertical-align:-2px}
-.done>.ck{background:var(--grn);border-color:var(--grn)}
-.done>.ck::after{content:"";position:absolute;left:3.5px;top:.5px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.chip{font:inherit;font-weight:500;padding:5px 16px;background:var(--sub);color:var(--fg);border:1px solid var(--bd);border-radius:6px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--acs);border-color:var(--ac);color:var(--ac)}
-.rcpt{border:1px solid var(--bd);border-radius:6px;margin-bottom:16px;overflow:hidden}
-.rl{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--bd);font-size:13px}
-.rl b{font-weight:600}
-.rl.tot{border-bottom:0;background:var(--sub);font-size:15px}
-@media (max-width:860px){
-  .hero,.pgrid{grid-template-columns:1fr}
-  .grid{grid-template-columns:repeat(2,1fr)}
-  .sec{padding:48px 20px}
-}
-.sso{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-bottom:10px;padding:7px 16px}
-.sso svg{width:18px;height:18px;flex:none}
-.sso .gh{fill:var(--fg)}
-.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12px;margin:14px 0}
-.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--bd)}
-label{display:block;font-weight:600;margin:0 0 6px}
-input{display:block;width:100%;font:inherit;line-height:20px;padding:5px 12px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;margin-bottom:14px}
-input:focus{outline:2px solid var(--ac);outline-offset:-1px;border-color:var(--ac)}
-#amtout{display:block;font-size:32px;font-weight:600;line-height:1.2}
-input[type=range]{padding:0;border:0;background:none;accent-color:var(--grn);margin:12px 0 4px;height:24px;cursor:pointer}
-.scale{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-bottom:16px}
-.full{width:100%}
-.ft{border-top:1px solid var(--bd);background:var(--sub);padding:36px 24px calc(36px + 0px);text-align:center}
-.india,.assam{display:inline-flex;align-items:center;padding:10px 22px;margin-bottom:14px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-size:16px;font-weight:600}
-.india{box-shadow:inset 0 3px 0 #ff9933,inset 0 -3px 0 #138808}
-@media (max-width:720px){.nav{display:none}}
-@media (max-width:480px){.grid{grid-template-columns:1fr}.ext{display:none}.in{padding:12px 16px}.account-trigger{max-width:142px;padding:3px 6px}.account-label{max-width:72px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-#dlg.donation-host{width:min(640px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100svh - 24px);padding:0;overflow:visible;border:0;border-radius:28px;background:transparent;box-shadow:none}
-#dlg.donation-host:not([open]){display:none}
-#dlg.donation-host[open]{display:flex;align-items:center;justify-content:center}
-#dlg.donation-host::backdrop{background:rgba(1,4,9,.72);backdrop-filter:blur(4px)}
-#dlg.donation-host .td-dialog{width:100%;max-width:100%;max-height:min(84svh,780px)}
-#dlg.donation-host .donation-toast{position:fixed;top:max(16px,env(safe-area-inset-top,0px));left:50%;z-index:2;width:min(520px,calc(100vw - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(20,25,35,.96);box-shadow:0 12px 36px rgba(0,0,0,.4);color:#fff;font-size:14px;text-align:center;pointer-events:none}
-#dlg.donation-host .donation-toast[hidden]{display:none}
-#app-toast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;z-index:10000;width:min(520px,calc(100vw - 32px));padding:12px 16px;transform:translateX(-50%);border:1px solid var(--bd);border-radius:12px;background:var(--fg);box-shadow:0 12px 36px rgba(0,0,0,.3);color:var(--bg);font-size:14px;text-align:center}
-#app-toast[hidden]{display:none}
+.account-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:80;display:grid;gap:4px;width:min(260px,calc(100vw - 24px));padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surf);box-shadow:var(--sh)}
+.account-menu-email{padding:7px 8px;border-bottom:1px solid var(--line);color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.account-menu-item{width:100%;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.account-menu-item:hover{background:var(--soft);color:var(--ac)}
+.account-menu-status{padding:4px 8px;color:var(--bad);font-size:12px}
+#vdlg{width:min(480px,calc(100vw - 24px));padding:0;border:0;background:transparent;overflow:visible}
+#vdlg .tv-dialog{position:relative;padding:32px;border:1px solid var(--line);border-radius:24px;background:var(--surf);box-shadow:var(--sh)}
+#vdlg .tv-body{display:grid;gap:14px;padding-top:20px}
+#vdlg .tv-body h2{font-size:26px;max-width:none}
+#vdlg .tv-chip{padding:10px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+#vdlg .tv-status{color:var(--mut)}
+#vdlg .tv-close{position:absolute;right:12px;top:12px}
+#ldlg .tx-status{margin:0 0 10px}
 </style>
 <link rel="stylesheet" href="auth-dialog.css">
 </head>
 <body>
-
-<header class="hd"><div class="in">
-  <a class="logo" href="#top"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="m" width="28" height="28" rx="6"/><path class="t" d="M7.5 8.5h13M14 8.5V21" fill="none" stroke-width="3" stroke-linecap="square"/></svg><span class="nm">Trexel PDF<small>Web version</small></span></a>
-  <nav class="nav"><a href="#top">Overview</a><a href="#features">Features</a><a href="#pricing">Pricing</a></nav>
+<header class="hd"><div class="wrap">
+  <a class="logo" href="#top"><i>T</i>Trexel PDF</a>
+  <nav class="nav"><a href="#features">Features</a><a href="#download">Download</a><a href="#pricing">Pricing</a></nav>
   <div class="end">
     <button class="btn sm dbtn" type="button">Donate</button>
-    <button class="btn sm tgl" type="button" aria-label="Switch colour theme">Dark</button>
+    <button class="btn ico" id="theme" type="button" aria-label="Switch colour theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    <a class="btn pri sm openpdf" id="sign-in-trigger" href="PDF%20editorView.html">Sign in</a>
     <div class="account-menu-wrap" id="account-menu-wrap" hidden>
-      <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
-        <span class="account-avatar" id="account-avatar" aria-hidden="true">A</span>
-        <span class="account-label" id="account-label">Account</span>
-        <svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
-      </button>
-      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden>
-        <div class="account-menu-email" id="account-menu-email"></div>
-        <button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button>
-        <p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p>
-      </div>
+      <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu"><span class="account-avatar" id="account-avatar" aria-hidden="true">A</span><span class="account-label" id="account-label">Account</span><svg class="account-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden><div class="account-menu-email" id="account-menu-email"></div><button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button><p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p></div>
     </div>
   </div>
 </div></header>
 
-<section class="sec" id="top">
-  <div class="wrap hero">
-    <div>
-      <a class="pill" href="#pricing">Planned Premium: ₹100/month</a>
-      <h1>Replace visible text in any PDF.</h1>
-      <p class="lead">Open a file, replace rendered text with a matching overlay, fill, sign, redact, merge, or split—all in your browser. Original PDF text may remain searchable.</p>
-      <div class="row">
-        <a class="btn primary lg openpdf" href="PDF%20editorView.html">Open a PDF</a>
-        <a class="btn lg" href="#features">See what it does</a>
+<main id="top">
+<section class="hero"><div class="wrap">
+  <div>
+    <a class="tag" href="#pricing"><b>Soon</b>Premium at ₹100/month</a>
+    <h1>Fix the text in any PDF, right in your browser.</h1>
+    <p class="lead">Replace visible text, fill and sign, redact, merge or split. Nothing to install; the free tools stay free.</p>
+    <div class="row">
+      <a class="btn pri lg openpdf" href="PDF%20editorView.html">Open a PDF</a>
+      <a class="btn lg" href="#features">See what it does</a><a class="btn lg" href="#download">Get the app</a>
+    </div>
+    <p class="fine">Replaced text is an overlay, so the original PDF text may stay searchable.</p>
+  </div>
+  <div class="stage">
+    <div class="doc" aria-label="Animated demo of replacing a total in an invoice">
+      <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="mono">invoice.pdf</span><button class="replay" id="replay" type="button">Replay</button></div>
+      <div class="page">
+        <div class="big">Invoice #2041</div>
+        <div class="ln"><span>Billed to</span><span>Acme Studio</span></div>
+        <div class="ln"><span>Design work</span><span>₹1,000</span></div>
+        <div class="ln"><span>Hosting</span><span>₹200</span></div>
+        <div class="total" id="total"><span>Total due</span><span class="val"><s>₹1,200</s><span id="tv">₹1,200</span><span class="caret"></span></span></div>
+        <div class="ln mut"><span>Due in 14 days</span><span>Thank you!</span></div>
       </div>
     </div>
-    <div class="file" aria-label="Mockup of a PDF edit shown as a diff">
-      <div class="fh">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1.75C2 .78 2.78 0 3.75 0h6.59c.46 0 .9.18 1.23.51l2.92 2.92c.33.33.51.77.51 1.23v9.59A1.75 1.75 0 0 1 13.25 16H3.75A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .14.11.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.06V4.25c0 .14.11.25.25.25h2.69Z"/></svg>
-        <b class="mono">invoice.pdf</b><span class="chg">1 line edited</span>
-      </div>
-      <div class="r"><span class="n">1</span><span class="s"></span><code>Invoice #2041</code></div>
-      <div class="r"><span class="n">2</span><span class="s"></span><code>Billed to Acme Studio</code></div>
-      <div class="r del"><span class="n">3</span><span class="s">−</span><code>Total due: ₹1,200</code></div>
-      <div class="r add"><span class="n">3</span><span class="s">+</span><code>Total due: ₹1,240</code></div>
-      <div class="r"><span class="n">4</span><span class="s"></span><code>Due in 14 days</code></div>
-      <div class="r"><span class="n">5</span><span class="s"></span><code>Thank you for your business</code></div>
+    <div class="chip" id="chip"><i></i><span id="chipt">Editing text…</span></div>
+  </div>
+</div></section>
+
+<section class="sec" id="features"><div class="wrap">
+  <div class="sh2"><h2>Six tools for changing a PDF</h2><p class="sub">All of them run in the browser, on any file.</p></div>
+  <div class="fx">
+    <div class="tl6" role="tablist" aria-label="PDF tools"><button type="button" role="tab" aria-selected="true" tabindex="0"><span class="ci"><svg viewBox="0 0 16 16"><path d="M2 14l.8-3.2 8-8a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2l-8 8z"/></svg></span><span class="tn"><b>Replace visible text</b><small>Swap rendered text for a matching overlay. Original PDF text may remain searchable.</small></span><i class="pr"></i></button><button type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ci"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m3 11 3-3 2.2 2 2-2 2.8 3"/></svg></span><span class="tn"><b>Insert image</b><small>Place PNG or JPEG files and set size, rotation and opacity.</small></span><i class="pr"></i></button><button type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ci"><svg viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="6" r="1.5"/><path d="M4 5v6M12 7.5c0 3-5 2-8 3.5"/></svg></span><span class="tn"><b>Merge and split</b><small>Join PDFs, or pull out only the pages you need.</small></span><i class="pr"></i></button><button type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ci"><svg viewBox="0 0 16 16"><path d="M2 11c2-6 4-6 5-3s2 2 3-1M2 14h12"/></svg></span><span class="tn"><b>Fill and sign</b><small>Type into fields or draw your signature straight on the page.</small></span><i class="pr"></i></button><button type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ci"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="3" fill="currentColor"/><path d="M2 9.5h12M2 12.5h7"/></svg></span><span class="tn"><b>Redact</b><small>Cover private details and remove them from exported pages.</small></span><i class="pr"></i></button><button type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ci"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 8h7M2 13h12"/><path d="m11 6 3 2-3 2"/></svg></span><span class="tn"><b>Batch text replacement</b><small>Replace the same text across every open PDF in one go.</small></span><i class="pr"></i></button></div>
+    <div class="stg" aria-hidden="true">
+<div class="sc"><i class="pl w60"></i><i class="pl w90"></i><div class="tl"><span>Total due</span><span class="sw2"><s>₹1,200</s><b>₹1,240</b></span></div><i class="pl w70"></i><i class="pl w45"></i></div>
+<div class="sc"><i class="pl w60"></i><i class="pl w90"></i><div class="im"><i></i><i></i><i></i><i></i></div><i class="pl w70"></i></div>
+<div class="sc"><div class="mg"><div class="pgm a"><i class="pl"></i><i class="pl w70"></i><i class="pl w45"></i></div><div class="pgm b"><i class="pl"></i><i class="pl w60"></i><i class="pl w70"></i></div></div><p class="mgl">2 files into merged.pdf</p></div>
+<div class="sc"><div class="fl"><label>Full name</label><div class="fi"><span class="ty">Asha Rao</span></div></div><div class="sg"><svg viewBox="0 0 110 40"><path pathLength="1" d="M4 30C12 4 22 2 20 24S34 40 44 14 58 8 64 26 82 32 106 10" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linecap="round"/></svg><i class="pl"></i></div></div>
+<div class="sc"><i class="pl w60"></i><div class="tx"><span>Name</span><em class="rd">Asha Rao<i></i></em></div><div class="tx"><span>Account</span><em class="rd">0000 1234 5678<i style="--d:.9s"></i></em></div><div class="tx"><span>Phone</span><em class="rd">+91 98765 43210<i style="--d:1.2s"></i></em></div><i class="pl w70"></i></div>
+<div class="sc"><div class="bt"><div class="bf"><span>invoice.pdf</span><span class="sw2" style="--d:.4s"><s>Acme Ltd</s><b>Acme Studio</b></span><svg style="--d:.4s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="bf"><span>quote.pdf</span><span class="sw2" style="--d:.9s"><s>Acme Ltd</s><b>Acme Studio</b></span><svg style="--d:.9s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div class="bf"><span>receipt.pdf</span><span class="sw2" style="--d:1.4s"><s>Acme Ltd</s><b>Acme Studio</b></span><svg style="--d:1.4s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div></div></div>
+  </div>
+</div></section>
+
+<section class="sec" id="download" style="padding-top:24px"><div class="wrap">
+  <div class="sh2"><h2>Download it or open it on the web</h2><p class="sub">Start in your browser right now, or install Trexel PDF on your computer.</p></div>
+  <div class="bento">
+    <div class="cell w pf" data-os="win"><span class="ci"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></span><h3>Windows</h3><p>Installer for Windows 10 and 11.</p><a class="btn pri" href="https://github.com/trex-coder/Trexel-PDF-Web-Editor/releases/latest/download/Trexel-PDF-Web-Installer.exe">Download for Windows</a></div>
+    <div class="cell w pf"><span class="ci"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span><h3>Open on the web</h3><p>Nothing to install. Works in any modern browser.</p><a class="btn ac openpdf" href="PDF%20editorView.html">Open on web</a></div>
+    <div class="cell pf" data-os="linux"><span class="ci"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 10 3 2-3 2M13 15h4"/></svg></span><h3>Linux</h3><p>Linux packages are coming soon.</p><button class="btn" disabled type="button">Coming soon</button></div>
+    <div class="cell pf off"><span class="ci"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>Android <span class="soon">Soon</span></h3><p>Edit PDFs on your phone.</p><button class="btn" disabled type="button">Coming soon</button></div>
+    <div class="cell pf off"><span class="ci"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>iOS <span class="soon">Soon</span></h3><p>iPhone and iPad.</p><button class="btn" disabled type="button">Coming soon</button></div>
+  </div>
+</div></section>
+
+<section class="sec" id="pricing" style="padding-top:24px"><div class="wrap">
+  <div class="sh2"><h2>Pick your plan</h2><p class="sub">Premium is planned as a monthly subscription. Checkout is not connected yet.</p></div>
+  <div class="plans">
+    <div class="plan"><h3>Free</h3><div class="price">₹0</div><p class="mut">Free tools. Sign in to open the editor.</p>
+      <ul><li>Replace text, insert images, merge, split, fill and sign</li><li>Open several PDFs in tabs</li><li>Batch replace across open PDFs</li><li>Download edited PDFs</li></ul>
+      <a class="btn lg openpdf" href="PDF%20editorView.html">Start free</a></div>
+    <div class="plan pro"><h3>Premium <span class="soon">Coming soon</span></h3><div class="price">₹100<small> /month</small></div><p class="mut">Extra tools for heavier use. Checkout is not connected.</p>
+      <ul><li>Local version history, up to 50 snapshots per PDF</li><li>Browser-only signature activity log</li><li>AI tools: summaries, text extraction, document Q&amp;A (coming soon)</li><li>Password-protected export (coming soon)</li><li>Cloud sync requires a server and is not available</li></ul>
+      <p class="mut">Local history works without payment. The signature log is browser-only and not tamper-proof; AI tools, password export, and cloud sync are not implemented.</p>
+      <button class="btn ac lg prem" type="button">Get Premium</button></div>
+  </div>
+  <div class="cta"><p>Open a PDF and start editing for free.</p><a class="btn pri lg openpdf" href="PDF%20editorView.html">Try Trexel PDF</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="badges"><span>Made in India</span><span>Made in Assam</span></div>
+  © 2026 Trexel PDF
+</div></footer>
+
+<dialog id="ldlg" aria-labelledby="tx-title"><div class="card" id="tx-dialog">
+  <button class="x" data-close type="button" aria-label="Close">×</button>
+  <div class="lm">
+    <h2 id="tx-title">Sign in to open your PDF</h2><p class="mut" id="tx-purpose">Sign in to open and edit your files.</p>
+    <div class="sso">
+      <button class="btn" data-auth="google" type="button"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-2H12z"/></svg>Continue with Google</button>
+      <button class="btn" data-auth="github" type="button"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Continue with GitHub</button>
     </div>
+    <div class="or">or use email</div>
+    <form id="lf" novalidate>
+      <div class="f"><input id="le" type="email" placeholder=" " autocomplete="email" required><label for="le">Email</label></div>
+      <div class="f"><input id="lp" type="password" placeholder=" " autocomplete="current-password" required><label for="lp">Password</label><button class="eye" id="tx-eye" type="button" aria-label="Show password" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="bars" id="tx-meter" data-l="0" aria-live="polite"><i></i><i></i><i></i><i></i><span id="tx-meter-text" class="sr-only">Use 8+ characters</span></div>
+      <p class="tx-status" id="lnote" role="status" aria-live="polite" hidden></p>
+      <button class="btn pri lg go" id="lsub" style="width:100%" type="submit"><span class="lb" id="lsub-label">Sign in</span><i class="sp"></i><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </form>
+    <p class="sw"><span id="lq">New to Trexel PDF?</span> <a href="#" id="ltog">Create an account</a></p>
   </div>
-</section>
+  <aside class="side" aria-hidden="true">
+    <div><h3>Edit, sign and share PDFs in your browser.</h3><p>Nothing to install, and your files stay private to your account.</p></div>
+    <div class="mini"><span style="width:40%"></span><span style="width:92%"></span><span class="hl" style="width:80%"></span><span style="width:60%"></span>
+      <svg viewBox="0 0 110 40"><path pathLength="1" d="M4 30C12 4 22 2 20 24S34 40 44 14 58 8 64 26 82 32 106 10" fill="none" stroke="#2f56e8" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+  </aside>
+</div></dialog>
 
-<section class="sec" id="features" style="border-top:1px solid var(--bd)">
-  <div class="wrap">
-    <h2>Everything you need to change a PDF.</h2>
-    <p class="sub">Six tools that work in the browser, on any file.</p>
-    <div class="grid" id="cards"></div>
-
-    <div id="pricing">
-      <h2>Pick your plan</h2>
-      <p class="sub">Premium is planned as a monthly subscription for ₹100/month.</p>
-      <div class="pgrid" id="pgrid"></div>
-    </div>
-
-    <div class="foot" id="start">
-      <p>Open a PDF and start editing for free. No account is needed.</p>
-      <div class="row">
-        <a class="btn" href="PDF%20editorView.html">Try Trexel PDF free</a>
-        <a class="btn primary prem" href="#">Get Premium</a>
-      </div>
-    </div>
+<dialog id="donate" aria-labelledby="dt"><div class="card">
+  <button class="x" data-close type="button" aria-label="Close">×</button>
+  <div class="dn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.6 3 5.5 6.2 5.5c1.9 0 3.2 1 3.8 2.1h4c.6-1.1 1.9-2.1 3.8-2.1 3.2 0 5 3.1 3.7 6.2C19.5 16.4 12 21 12 21z" transform="translate(0 -.6)"/></svg></div>
+  <h2 id="dt">Support Trexel PDF</h2>
+  <p class="mut">Your donation keeps the free editor free and pays for new tools.</p>
+  <div class="dn-p" aria-busy="true"><div class="t"><span><b id="raised">Loading…</b> raised</span><span>Goal ₹1,00,000</span></div><div class="bar2" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading raised total"><i style="width:0%"></i></div></div>
+  <p id="donation-status" role="status" aria-live="polite" hidden></p>
+  <p class="dn-next">₹8,000 more unlocks password-protected export.</p>
+  <div class="dn-in"><span aria-hidden="true">₹</span><input id="dn" inputmode="numeric" autocomplete="off" aria-label="Donation amount in rupees" value="500"></div>
+  <div class="dn-chips" id="tiers"><button type="button" data-v="100" aria-pressed="false">₹100</button><button type="button" data-v="500" aria-pressed="true">₹500</button><button type="button" data-v="1000" aria-pressed="false">₹1,000</button><button type="button" data-v="2000" aria-pressed="false">₹2,000</button></div>
+  <button class="btn ac lg dn-go" id="dgo" type="button">Donate ₹500</button>
+  <button class="dn-later" data-close type="button">I will donate later</button>
+</div></dialog>
+<dialog id="pdlg" aria-labelledby="pt"><div class="card" style="display:block;width:min(480px,calc(100vw - 24px));padding:28px">
+  <button class="x" data-close type="button" aria-label="Close">×</button>
+  <h2 id="pt" style="font-size:26px;margin:0 40px 12px 0">Premium is coming soon</h2>
+  <p class="mut">Premium checkout is not connected, so no purchase can be made. Local editor tools remain available without payment.</p>
+  <p id="pnote" class="mut" hidden>Payments are not connected yet. Please check back soon.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:24px"><button class="btn" id="pcancel" type="button">Close</button><a class="btn pri" id="paygo" href="#">Confirm and pay ₹100/month</a></div>
+</div></dialog>
+<dialog id="vdlg" aria-labelledby="tv-title"><div id="verify-dialog-slot"><section class="tv-dialog">
+  <button class="tv-close" type="button" aria-label="Sign out and close verification">×</button>
+  <div class="tv-body"><h2 id="tv-title">Check your email</h2><p>We sent a verification link to</p>
+    <p class="tv-chip"><b id="tv-email">you@example.com</b></p><p class="tv-sub2">Open the link to finish creating your account.</p>
+    <button class="btn ac" id="tv-resend" type="button">Resend verification email</button>
+    <p class="tv-status" role="status" aria-live="polite" hidden></p>
+    <p class="tv-foot">Wrong email address? <a href="#" data-verify-change>Change it</a></p>
   </div>
-</section>
+</section></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<footer class="ft">
-  <div class="india">Made in India</div>
-  <div class="assam">Made in Assam</div>
-  <p class="mut sm">© 2026 Trexel PDF · Web version</p>
-</footer>
-
-<dialog id="dlg" class="donation-host" aria-label="Donate to Trexel PDF">
-  <div class="donation-toast" id="donation-toast" role="status" aria-live="polite" hidden></div>
-</dialog>
-<div id="app-toast" role="status" aria-live="polite" hidden></div>
-
-<dialog id="pdlg" aria-labelledby="pt">
-  <div class="dh"><h2 id="pt">Confirm your purchase</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-  <div class="db">
-    <div class="rcpt">
-      <div class="rl"><span>Trexel PDF Premium</span><b>₹100/month</b></div>
-      <div class="rl"><span>Payment</span><span>Monthly</span></div>
-      <div class="rl"><span>Access</span><span>While subscribed</span></div>
-      <div class="rl tot"><b>Total to pay</b><b>₹100/month</b></div>
-    </div>
-    <p class="mut">Premium checkout is not connected, so no purchase can be made. Current local editor tools work without payment; cloud sync and password-protected exports are not available.</p>
-    <p class="mut sm" id="pnote" hidden>Payments are not connected yet. Please check back soon.</p>
-  </div>
-  <div class="dfoot">
-    <button class="btn" id="pcancel" type="button">Cancel</button>
-    <a class="btn primary" id="paygo" href="#" target="_blank" rel="noopener">Confirm and pay ₹100/month</a>
-  </div>
-</dialog>
-
-<dialog id="ldlg" aria-labelledby="tx-title">
-  <div class="tx-dialog" id="tx-dialog">
-    <div class="tx-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <button class="tx-close tx-r" style="--d:0" type="button" data-close aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
-    <section class="tx-main">
-      <header class="tx-head tx-r" style="--d:1">
-        <div class="tx-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 2v5h5M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></div>
-        <h2 id="tx-title">Sign in to open your PDF</h2>
-        <p id="tx-purpose">Sign in to open and edit your files.</p>
-      </header>
-      <div class="tx-social tx-r" style="--d:2">
-        <button class="tx-btn tx-btn-ghost" type="button" data-auth="google"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-2H12z"/></svg>Continue with Google</button>
-        <button class="tx-btn tx-btn-ghost" type="button" data-auth="github"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Continue with GitHub</button>
-      </div>
-      <div class="tx-divider tx-r" style="--d:3"><span>or</span></div>
-      <form class="tx-form tx-r" id="lf" style="--d:4" novalidate>
-        <div class="tx-field"><svg class="tx-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 8l8 5.5L20 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><input id="le" type="email" placeholder=" " autocomplete="email" required><label for="le">Email</label></div>
-        <div class="tx-field"><svg class="tx-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="lp" type="password" placeholder=" " autocomplete="current-password" required><label for="lp">Password</label><button class="tx-eye" id="tx-eye" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
-        <div class="tx-meter" id="tx-meter" aria-live="polite"><div class="tx-meter-inner"><div class="tx-bars"><b></b><b></b><b></b><b></b></div><span class="tx-meter-text" id="tx-meter-text">Use 8+ characters</span></div></div>
-        <button class="tx-btn tx-btn-primary" id="lsub" type="submit"><span class="tx-btn-label" id="lsub-label">Sign in</span><span class="tx-spinner" aria-hidden="true"></span><svg class="tx-check" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </form>
-      <p class="tx-status" id="lnote" hidden></p>
-      <p class="tx-foot tx-r" style="--d:5"><span id="lq">New to Trexel PDF?</span> <a href="#" id="ltog">Create an account</a></p>
-    </section>
-    <aside class="tx-side" aria-label="About Trexel PDF">
-      <div class="tx-r" style="--d:3"><h3 class="tx-side-title">Edit, sign and share PDFs right in your browser.</h3><p class="tx-side-sub">Nothing to install. Your files stay private to your account and follow you across devices.</p></div>
-      <div class="tx-stage tx-r" style="--d:4" aria-hidden="true"><div class="tx-doc"><div class="tx-doc-top"><span class="tx-doc-badge">PDF</span><span class="tx-ln" style="width:38%;background:#aab4c5"></span></div><span class="tx-ln" style="width:92%"></span><span class="tx-ln" style="width:78%"></span><div class="tx-hl"><span class="tx-ln" style="width:86%"></span></div><span class="tx-ln" style="width:64%"></span><div class="tx-edit"><span class="tx-ln" style="width:48%"></span><span class="tx-caret"></span></div><div class="tx-sig"><svg viewBox="0 0 110 40" width="110" height="40"><path pathLength="1" d="M4 30 C 12 4, 22 2, 20 24 S 34 40, 44 14 S 58 8, 64 26 S 82 32, 106 10" fill="none" stroke="#2a5bd7" stroke-width="2.4" stroke-linecap="round"/></svg><span class="tx-sig-line"></span></div></div><div class="tx-chip tx-chip-a"><i></i>Text edited</div><div class="tx-chip tx-chip-b"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Signed</div></div>
-      <ul class="tx-pills tx-r" style="--d:5"><li><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Edit text and images</li><li><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 18c3-8 5-9 6-7s-1 6 1 6 3-5 5-5 1 4 3 4h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Fill forms and sign</li><li><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="5" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Merge and split pages</li></ul>
-    </aside>
-  </div>
-</dialog>
-
-<dialog id="vdlg" aria-labelledby="tv-title">
-  <div id="verify-dialog-slot"></div>
-</dialog>
-
+<script>
+(function(){
+const $=s=>document.querySelector(s),root=document.documentElement;
+/* theme */
+try{const t=localStorage.getItem("tx-theme");if(t)root.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{$("#theme").animate([{transform:"rotate(0)"},{transform:"rotate(200deg)"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)"});
+  const dark=(root.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
+  root.dataset.theme=dark?"light":"dark";try{localStorage.setItem("tx-theme",root.dataset.theme)}catch(e){}
+};
+/* dialogs */
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+/* toast */
+let tt;const toast=$("#toast");
+document.querySelectorAll("[data-toast]").forEach(b=>b.onclick=()=>{toast.textContent=b.dataset.toast;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove("on"),2400)});
+/* password meter */
+$("#lp").addEventListener("input",e=>{const v=e.target.value;let l=0;
+  if(v.length>=8)l++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))l++;if(/\d/.test(v))l++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)l++;
+  if(v&&!l)l=1;$("#tx-meter").dataset.l=l});
+/* donation tiers */
+const dn=$("#dn"),dgo=$("#dgo"),tb=document.querySelectorAll("#tiers button");
+const nf=new Intl.NumberFormat("en-IN"),inr=n=>"₹"+nf.format(n);
+const setAmt=v=>{const n=Math.min(500000,parseInt(String(v).replace(/\D/g,""),10)||0);dn.value=n?nf.format(n):"";dgo.textContent=n?"Donate "+inr(n):"Enter an amount";dgo.disabled=!n;tb.forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.v===n)))};
+dn.addEventListener("input",()=>setAmt(dn.value));tb.forEach(b=>b.onclick=()=>setAmt(b.dataset.v));
+/* hero demo: one orchestrated edit */
+const tot=$("#total"),tv=$("#tv"),chip=$("#chipt");let timers=[];
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function run(){
+  timers.forEach(clearTimeout);timers=[];
+  tot.className="total";tv.textContent="₹1,200";chip.textContent="Editing text…";
+  if(reduce){tot.className="total done";tv.textContent="₹1,240";chip.textContent="Text replaced";return}
+  const at=(ms,f)=>timers.push(setTimeout(f,ms));
+  at(900,()=>tot.classList.add("edit"));
+  at(1500,()=>tv.textContent="₹1,20");
+  at(1800,()=>tv.textContent="₹1,2");
+  at(2100,()=>tv.textContent="₹1,24");
+  at(2400,()=>tv.textContent="₹1,240");
+  at(3000,()=>{tot.className="total done";chip.textContent="Text replaced"});
+}
+$("#replay").onclick=run;run();
+setAmt(500);
+/* staggered dialog content */
+document.querySelectorAll("#ldlg .lm>*,#donate .card>*:not(.x)").forEach((e,i,a)=>{e.classList.add("st");e.style.setProperty("--i",e.closest("#donate")?i:i)});
+/* count-up */
+function countUp(){const el=$("#raised");if(reduce)return;const t0=performance.now();
+  (function f(t){const k=Math.min(1,(t-t0-350)/1300);if(k<0){el.textContent=inr(0);return requestAnimationFrame(f)}
+    el.textContent=inr(Math.round(42000*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(t0)}
+/* tool explorer */
+const tabs=[...document.querySelectorAll(".tl6 button")],scs=[...document.querySelectorAll(".sc")];
+const pick=i=>{tabs.forEach((t,k)=>{t.setAttribute("aria-selected",String(k===i));t.tabIndex=k===i?0:-1});scs.forEach((c,k)=>c.classList.toggle("on",k===i))};
+tabs.forEach((t,i)=>{t.onclick=()=>pick(i);
+  t.onkeydown=e=>{const d=/Down|Right/.test(e.key)?1:/Up|Left/.test(e.key)?-1:0;if(d){e.preventDefault();const n=(i+d+tabs.length)%tabs.length;pick(n);tabs[n].focus()}};
+  t.querySelector(".pr").addEventListener("animationend",()=>pick((i+1)%tabs.length))});
+pick(0);
+/* highlight the build for this device */
+const ua=navigator.userAgent,os=/Windows/.test(ua)?"win":/Android|iPhone|iPad/.test(ua)?"":/Linux|X11/.test(ua)?"linux":"";
+const mine=os&&document.querySelector('[data-os="'+os+'"]');
+if(mine){mine.classList.add("rec");mine.querySelector("h3").insertAdjacentHTML("beforeend",'<span class="soon" style="background:var(--ok)">For your device</span>')}
+/* header shadow */
+addEventListener("scroll",()=>$(".hd").classList.toggle("sc",scrollY>8),{passive:true});
+/* spotlight on cards */
+document.addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".cell,.plan");if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")});
+/* hero tilt */
+const stage=$(".stage"),doc=$(".doc");
+if(matchMedia("(hover:hover)").matches&&!reduce){
+  stage.addEventListener("pointermove",e=>{const r=stage.getBoundingClientRect();doc.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*8+"deg");doc.style.setProperty("--rx",-((e.clientY-r.top)/r.height-.5)*6+"deg")});
+  stage.addEventListener("pointerleave",()=>{doc.style.setProperty("--rx","0deg");doc.style.setProperty("--ry","0deg")});
+}
+/* scroll reveal */
+if("IntersectionObserver" in window&&!reduce){
+  const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;el.classList.add("in");io.unobserve(el);setTimeout(()=>el.classList.remove("rv","in"),1200)}),{threshold:.15});
+  document.querySelectorAll(".sh2,.cell,.plan,.cta").forEach((el,i)=>{el.classList.add("rv");el.style.setProperty("--i",el.classList.contains("cell")?[0,1,0,1,2,3][i-1]||0:0);io.observe(el)});
+}
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
+
 (function(){
 const $=i=>document.getElementById(i);
-const root=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
-const eff=()=>root.dataset.theme||(mq.matches?"dark":"light");
-const sync=()=>document.querySelectorAll(".tgl").forEach(b=>b.textContent=eff()==="dark"?"Light":"Dark");
-try{const s=localStorage.getItem("pp-theme");if(s)root.dataset.theme=s}catch(e){}
-document.querySelectorAll(".tgl").forEach(b=>b.onclick=()=>{const n=eff()==="dark"?"light":"dark";root.dataset.theme=n;try{localStorage.setItem("pp-theme",n)}catch(e){}sync()});
-mq.addEventListener("change",sync);sync();
+const root=document.documentElement;
 
 /* Premium checkout is not configured. */
 const PREMIUM_URL="#";
 const inr=n=>"₹"+new Intl.NumberFormat("en-IN").format(n);
-
-/* Features */
-const I={
- edit:'<path d="M2 14l.8-3.2 8-8a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2l-8 8z"/>',
- merge:'<circle cx="4" cy="3.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="6" r="1.5"/><path d="M4 5v6M12 7.5c0 3-5 2-8 3.5"/>',
- sign:'<path d="M2 11c2-6 4-6 5-3s2 2 3-1M2 14h12"/>',
- redact:'<rect x="2" y="3" width="12" height="3" fill="currentColor"/><path d="M2 9.5h12M2 12.5h7"/>',
- batch:'<path d="M2 3h12M2 8h7M2 13h12"/><path d="m11 6 3 2-3 2"/>',
- image:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="m3 11 3-3 2.2 2 2-2 2.8 3"/>'
-};
-const feats=[["edit","Replace visible text","Replace rendered text with a positioned overlay; original PDF text may remain searchable.","?tool=edit"],["image","Insert image","Place PNG or JPEG images and adjust their size, rotation, and opacity.","?tool=image"],["merge","Merge and split","Join PDFs or extract the pages you need.","?action=merge"],["sign","Fill and sign","Add text fields or draw a signature on the page.","?action=fill-sign"],["redact","Redact","Cover private details and remove them from exported page images.","?tool=redact"],["batch","Batch text replacement","Replace text across editor text boxes in selected open PDFs.","?action=batch"]];
-$("cards").innerHTML=feats.map(f=>'<a class="card" href="PDF%20editorView.html'+f[3]+'"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true">'+I[f[0]]+'</svg></span><h3>'+f[1]+'</h3><p>'+f[2]+'</p></a>').join("");
-
-/* Plans */
-const CHK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/></svg>';
-const yes=t=>'<li class="y">'+CHK+'<span>'+t+'</span></li>';
-$("pgrid").innerHTML=
- '<div class="plan"><div class="ph"><div class="pt"><h3>Free</h3></div><div class="pr">₹0</div><div class="ps">Free forever · no account needed</div></div><ul>'+yes("Replace visible text, insert images, merge, split, fill and sign")+yes("Open multiple PDFs in tabs")+yes("Batch replace text across open PDFs")+yes("Download edited PDFs")+'</ul><p class="note">Text replacement uses overlays; original PDF text may remain searchable. Local editor features work without an account.</p><a class="btn" href="PDF%20editorView.html">Start free</a></div>'+
- '<div class="plan pro"><div class="ph"><div class="pt"><h3>Premium</h3><span class="lbl">Coming soon</span></div><div class="pr">₹100</div><div class="ps">per month · checkout is not connected</div></div><ul>'+yes("Local version history (up to 50 snapshots per PDF)")+yes("Browser-only signature activity log")+yes("AI-powered PDF generation, agentic PDF modification, summaries, text extraction, and document Q&A — coming soon")+yes("Password-protected PDF export — coming soon")+yes("Cloud sync — requires a server")+'</ul><p class="note">Premium is unavailable. Local history and activity tools work without payment; the signature log is not tamper-proof. AI tools, password export, and cloud sync are not implemented.</p><a class="btn primary prem" href="#">Get Premium</a></div>';
 
 /* Dialog helpers */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
@@ -361,7 +569,7 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
   if(owner.id==="ldlg")cancelPendingDonation();
   owner.close();
 });
-["dlg","pdlg","ldlg"].forEach(i=>$(i).addEventListener("click",e=>{
+["donate","pdlg","ldlg"].forEach(i=>$(i).addEventListener("click",e=>{
   if(e.target===e.currentTarget){
     if(e.currentTarget.id==="ldlg")cancelPendingDonation();
     e.currentTarget.close();
@@ -369,9 +577,9 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
 }));
 
 /* Donation dialog */
-const dlg=$("dlg");
-const donationToast=$("donation-toast");
-let donationComponent=null,donationComponentReady=null,donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null,closingDonationForCheckout=false;
+const dlg=$("donate");
+const donationToast=$("donation-status");
+let donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null,closingDonationForCheckout=false;
 dlg.addEventListener("close",()=>{
   clearTimeout(donationToastTimer);donationToastTimer=null;donationToast.hidden=true;
   if(closingDonationForCheckout)return;
@@ -384,119 +592,53 @@ dlg.addEventListener("close",()=>{
     checkout.close();
   }
 });
-function ensureDonationDialog(){
-  if(donationComponent)return Promise.resolve(donationComponent);
-  if(donationComponentReady)return donationComponentReady;
-  donationComponentReady=(async()=>{
-    const response=await fetch("trexel-donate-preview.html",{headers:{"Accept":"text/html"}});
-    if(!response.ok)throw new Error("Could not load the donation dialog.");
-    const template=document.createElement("template");
-    template.innerHTML=await response.text();
-    const component=template.content.querySelector(".td-dialog");
-    if(!component)throw new Error("The donation dialog markup is missing.");
-    dlg.replaceChildren(component,donationToast);
-    dlg.setAttribute("aria-labelledby","td-title");
-    dlg.removeAttribute("aria-label");
-    donationComponent=component;
-    component.removeAttribute("role");
-    component.removeAttribute("aria-modal");
-    component.querySelectorAll("script").forEach(oldScript=>{
-      const script=document.createElement("script");
-      script.textContent=oldScript.textContent;
-      oldScript.replaceWith(script);
-    });
-    component.querySelector(".td-close").addEventListener("click",()=>dlg.close());
-    component.querySelector(".td-btn-ghost").addEventListener("click",()=>dlg.close());
-    component.addEventListener("trexel:donate",event=>handleDonation(event.detail&&event.detail.amount));
-    return component;
-  })().catch(error=>{donationComponentReady=null;throw error});
-  return donationComponentReady;
-}
-function renderRaisedTotal(component,total){
+function renderRaisedTotal(total){
   const goal=100000,pct=Math.min(100,Math.round(total/goal*100));
-  component.querySelector("#td-count").textContent=inr(total);
-  component.querySelector(".td-of").textContent="raised of "+inr(goal);
-  component.querySelector(".td-meter").style.setProperty("--pct",pct+"%");
-  component.querySelector(".td-meter").setAttribute("aria-valuenow",String(pct));
-  component.querySelector(".td-meter").setAttribute("aria-label",pct+"% of goal raised");
-  component.querySelector("#td-percent").textContent=pct+"% of our goal";
-  component.querySelector("#td-remaining").textContent=inr(Math.max(0,goal-total))+" to go";
-
-  const goalItems=Array.from(component.querySelectorAll(".td-goal[data-goal]"));
-  const next=goalItems.find(item=>total<Number(item.dataset.goal));
-  goalItems.forEach(item=>{
-    const target=Number(item.dataset.goal),reached=total>=target,isNext=item===next;
-    item.classList.toggle("is-done",reached);
-    item.classList.toggle("is-next",isNext);
-    const tag=item.querySelector(".td-tag");
-    tag.classList.toggle("td-tag-done",reached);
-    tag.classList.toggle("td-tag-next",isNext);
-    tag.hidden=!reached&&!isNext;
-    tag.textContent=reached?"Reached":isNext?inr(target-total)+" away":"";
-  });
-  component.querySelectorAll(".td-ms[data-goal]").forEach(marker=>{
-    marker.classList.toggle("td-ms-done",total>=Number(marker.dataset.goal));
-  });
+  $("raised").textContent=inr(total);
+  dlg.querySelector(".dn-p").setAttribute("aria-busy","false");
+  const progress=dlg.querySelector("[role=progressbar]");
+  progress.setAttribute("aria-valuenow",String(pct));
+  progress.setAttribute("aria-label",pct+"% of goal raised");
+  progress.removeAttribute("aria-valuetext");
+  dlg.querySelector(".bar2 i").style.width=pct+"%";
 }
-async function loadRaisedTotal(component){
-  const status=component.querySelector("#td-live-status");
+async function loadRaisedTotal(){
+  const status=$("donation-status");
   status.hidden=true;
-  status.dataset.error="false";
   try{
     const response=await fetch("/api/donation-total",{headers:{"Accept":"application/json"}});
     let data;
     try{data=await response.json()}catch(error){throw new Error("The raised-total service returned an unreadable response.")}
     if(!response.ok)throw new Error(data&&data.error&&data.error.message||"Could not load the live raised total.");
     if(!Number.isSafeInteger(data&&data.raisedTotal)||data.raisedTotal<0)throw new Error("The Firebase raised total is invalid.");
-    renderRaisedTotal(component,data.raisedTotal);
+    renderRaisedTotal(data.raisedTotal);
   }catch(error){
     console.error("Could not load the Firebase raised total.",error);
+    $("raised").textContent="Unavailable";
+    dlg.querySelector(".dn-p").setAttribute("aria-busy","false");
+    dlg.querySelector("[role=progressbar]").setAttribute("aria-valuetext","Raised total unavailable");
     status.textContent=error&&error.message||"Could not load the live raised total.";
     status.hidden=false;
-    status.dataset.error="true";
   }
 }
 async function openDlg(){
-  try{
-    dlg.classList.add("donation-host");
-    await ensureDonationDialog();
-    if(!dlg.open)dlg.showModal();
-    loadRaisedTotal(donationComponent);
-  }catch(error){
-    console.error("Could not open the donation dialog.",error);
-    dlg.classList.remove("donation-host");
-    dlg.replaceChildren();
-    const header=document.createElement("div");
-    header.className="dh";
-    const title=document.createElement("h2");
-    title.id="donation-load-title";
-    title.textContent="Donation dialog unavailable";
-    const close=document.createElement("button");
-    close.className="x";close.type="button";close.setAttribute("aria-label","Close");close.textContent="×";
-    close.addEventListener("click",()=>dlg.close());
-    header.append(title,close);
-    const body=document.createElement("div");
-    body.className="db";
-    const message=document.createElement("p");
-    message.textContent=error&&error.message||"Please try again.";
-    body.append(message);
-    dlg.setAttribute("aria-labelledby",title.id);
-    dlg.replaceChildren(header,body,donationToast);
-    if(!dlg.open)dlg.showModal();
-  }
+  if(!dlg.open)dlg.showModal();
+  loadRaisedTotal();
 }
 function showDonationCheckoutNote(text){
-  const toast=dlg.open?donationToast:$("app-toast");
+  const toast=dlg.open?$("donation-status"):$("#toast");
   toast.textContent=text;
-  toast.hidden=false;
+  if(dlg.open)toast.hidden=false;
+  else toast.classList.add("on");
   clearTimeout(donationToastTimer);
-  donationToastTimer=setTimeout(()=>{toast.hidden=true},6000);
+  donationToastTimer=setTimeout(()=>{
+    if(dlg.open)toast.hidden=true;
+    else toast.classList.remove("on");
+  },6000);
 }
 function setDonationCheckoutBusy(busy){
   donationCheckoutBusy=busy;
-  if(donationComponent){
-    donationComponent.dispatchEvent(new CustomEvent("trexel:checkout-state",{detail:{busy}}));
-  }
+  $("dgo").disabled=busy;
 }
 function loadRazorpayScript(){
   if(window.Razorpay)return Promise.resolve();
@@ -533,12 +675,12 @@ async function startRazorpayCheckout(amount,user){
   setDonationCheckoutBusy(true);
   showDonationCheckoutNote("Preparing secure checkout…");
   try{
-    if(!donationComponent||!dlg.open)await openDlg();
+    if(!dlg.open)await openDlg();
     if(generation!==donationCheckoutGeneration)return;
-    if(!donationComponent)throw new Error("The donation dialog is unavailable. Please try again.");
+
     setDonationCheckoutBusy(true);
     showDonationCheckoutNote("Preparing secure checkout…");
-    donationComponent.dispatchEvent(new CustomEvent("trexel:set-amount",{detail:{amount}}));
+    $("dn").value=new Intl.NumberFormat("en-IN").format(amount);
     await loadRazorpayScript();
     if(generation!==donationCheckoutGeneration)return;
     const token=await user.getIdToken();
@@ -578,7 +720,7 @@ async function startRazorpayCheckout(amount,user){
           if(!result||result.verified!==true||!Number.isSafeInteger(result.raisedTotal)||result.raisedTotal<0){
             throw new Error("The payment service returned an invalid confirmation.");
           }
-          await loadRaisedTotal(donationComponent);
+          await loadRaisedTotal();
           showDonationCheckoutNote("Thank you for your donation of "+inr(amount)+".");
         }catch(error){
           console.error("Could not confirm the Razorpay payment.",error);
@@ -643,6 +785,7 @@ async function handleDonation(amount){
   }
 }
 document.querySelectorAll(".dbtn").forEach(b=>b.onclick=openDlg);
+$("dgo").addEventListener("click",()=>handleDonation(parseInt($("dn").value.replace(/\D/g,""),10)));
 
 /* Premium confirmation */
 const pdlg=$("pdlg"),paygo=$("paygo");
@@ -672,7 +815,7 @@ function loginStatus(text,error){
   lnote.style.color=error?"#cf222e":"var(--mut)";
 }
 function setAuthBusy(busy){
-  authBusy=busy;$("lsub").disabled=busy;$("lsub").classList.toggle("is-loading",busy);
+  authBusy=busy;$("lsub").disabled=busy;$("lsub").classList.toggle("load",busy);
   document.querySelectorAll("[data-auth]").forEach(button=>button.disabled=busy);
 }
 function authError(error){
@@ -698,26 +841,23 @@ function verificationStatus(text,error){
   status.hidden=!text;
   status.setAttribute("data-error",error?"true":"false");
 }
+let verificationDialogBound=false;
 async function ensureVerificationDialog(){
-  if(verifySlot.querySelector(".tv-dialog"))return;
-  if(verifyDialogReady)return verifyDialogReady;
-  verifyDialogReady=(async()=>{
-    const response=await fetch("trexel-verify-dialog.html",{headers:{"Accept":"text/html"}});
-    if(!response.ok)throw new Error("Could not load the email verification dialog.");
-    const template=document.createElement("template");
-    template.innerHTML=await response.text();
-    verifySlot.replaceChildren(template.content);
-    verifySlot.querySelectorAll("script").forEach(oldScript=>{
-      const script=document.createElement("script");
-      script.textContent=oldScript.textContent;
-      oldScript.replaceWith(script);
-    });
-    verifySlot.querySelector(".tv-close").addEventListener("click",()=>leaveUnverifiedAccount(false));
-    verifySlot.querySelector("[data-verify-change]").addEventListener("click",event=>{
-      event.preventDefault();leaveUnverifiedAccount(true);
-    });
-  })().catch(error=>{verifyDialogReady=null;throw error});
-  return verifyDialogReady;
+  if(verificationDialogBound)return;
+  verificationDialogBound=true;
+  verifySlot.querySelector(".tv-close").addEventListener("click",()=>leaveUnverifiedAccount(false));
+  verifySlot.querySelector("[data-verify-change]").addEventListener("click",event=>{
+    event.preventDefault();leaveUnverifiedAccount(true);
+  });
+  verifySlot.querySelector("#tv-resend").addEventListener("click",async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try{
+      await window.trexelSendVerificationEmail();
+      verificationStatus("Verification email sent. Check your inbox and spam folder.",false);
+    }catch(error){verificationStatus(authError(error),true)}
+    finally{setTimeout(()=>{button.disabled=false},30000)}
+  });
 }
 function stopVerificationPolling(){
   if(verificationTimer){clearInterval(verificationTimer);verificationTimer=null}
@@ -730,6 +870,7 @@ function setAccountMenuOpen(open){
   $("account-trigger").setAttribute("aria-expanded",String(open));
 }
 function updateSignedInAccount(user){
+  $("sign-in-trigger").hidden=!!user;
   if(!user){
     $("account-menu-wrap").hidden=true;
     setAccountMenuOpen(false);
@@ -941,6 +1082,7 @@ txPass.addEventListener("input",()=>{
 });
 loadFirebaseAuth().catch(error=>console.error("Could not restore Firebase auth state.",error));
 })();
+
 </script>
 </body>
 </html>

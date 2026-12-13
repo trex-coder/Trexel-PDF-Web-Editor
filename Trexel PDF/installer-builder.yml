@@ -1,0 +1,22 @@
+appId: com.trexel.pdfinstaller
+productName: Trexel PDF Setup
+artifactName: Trexel-PDF-Web-Installer.${ext}
+directories:
+  output: release/web-installer
+  buildResources: build
+files:
+  - installer/**/*
+  - '!installer/**/*.test.cjs'
+  - build/trexel.ico
+  - package.json
+extraMetadata:
+  name: trexel-pdf-web-installer
+  productName: Trexel PDF Setup
+  main: installer/main.cjs
+win:
+  icon: build/trexel.ico
+  target:
+    - target: portable
+      arch:
+        - x64
+publish: []

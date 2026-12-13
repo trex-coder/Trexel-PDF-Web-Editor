@@ -1,0 +1,88 @@
+{
+  "name": "trexel-pdf-electron",
+  "version": "1.0.0",
+  "private": true,
+  "productName": "Trexel PDF",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test:installer": "node --test installer/installer.test.cjs",
+    "build:win": "electron-builder --win nsis --x64",
+    "build:portable": "electron-builder --win portable --x64",
+    "build:web-installer": "electron-builder --config installer-builder.yml --win portable --x64 --publish never"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "trexel": {
+    "firebaseConfig": {
+      "apiKey": "AIzaSyDJdZ_9KczcvVaUcKrYiThsfFi74yZTDRg",
+      "authDomain": "trexel-38a17.firebaseapp.com",
+      "databaseURL": "https://trexel-38a17-default-rtdb.asia-southeast1.firebasedatabase.app",
+      "projectId": "trexel-38a17",
+      "storageBucket": "trexel-38a17.firebasestorage.app",
+      "messagingSenderId": "322753773108",
+      "appId": "1:322753773108:web:695de46a6d07bbc6c05461",
+      "measurementId": "G-3078VZ5K93"
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  },
+  "build": {
+    "appId": "com.trexel.pdfeditor",
+    "productName": "Trexel PDF",
+    "artifactName": "Trexel-PDF-${version}-portable.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "PDF editorView.html",
+      "auth-dialog.css",
+      "build/trexel.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/trexel.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Trexel-PDF-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Trexel PDF"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "trex-coder",
+        "repo": "Trexel-PDF-Web-Editor",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

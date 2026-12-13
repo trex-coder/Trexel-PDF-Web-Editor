@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Trexel PDF Setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#59636e;--bd:#d1d9e0;--sub:#f6f8fa;--hdr:#f6f8fa;--ac:#0969da;--acs:#ddf4ff;--grn:#1f883d;--grnh:#1a7f37;--ok:#1a7f37;--canvas:#eaeef2;--del:#cf222e;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--bd:#3d444d;--sub:#151b23;--hdr:#010409;--ac:#4493f8;--acs:rgba(56,139,253,.15);--grn:#238636;--grnh:#2ea043;--ok:#3fb950;--canvas:#010409;--del:#f85149}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--canvas);color:var(--fg);display:grid;place-items:center;font-size:14px;transition:background .4s,color .4s;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.win{width:min(820px,100vw);height:min(560px,100vh);background:var(--bg);border:1px solid var(--bd);border-radius:12px;display:grid;grid-template-rows:38px 1fr;overflow:hidden;box-shadow:0 24px 70px rgba(1,4,9,.35);transition:background .4s,border-color .4s}
+.bar{background:var(--hdr);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 6px 0 12px;gap:8px;-webkit-app-region:drag;transition:.4s}
+.mk{width:18px;height:18px;border-radius:5px;background:var(--ac);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
+.bar b{font-weight:600;font-size:12.5px}.bar i{font-style:normal;color:var(--mut);font-size:12px}
+.sp{flex:1}
+.bar button{-webkit-app-region:no-drag;background:none;border:0;width:34px;height:28px;border-radius:6px;color:var(--mut);display:grid;place-items:center}
+.bar button:hover{background:var(--acs);color:var(--fg)}
+.bar .x:hover{background:var(--del);color:#fff}
+.body{display:grid;grid-template-columns:220px 1fr;min-height:0}
+.rail{background:var(--sub);border-right:1px solid var(--bd);padding:22px 18px;display:flex;flex-direction:column;transition:.4s}
+.rail h2{font-size:15px;font-weight:600;margin-bottom:2px}.rail p{color:var(--mut);font-size:12px;margin-bottom:26px}
+.steps{list-style:none;padding:0;position:relative;display:grid;gap:4px}
+.steps:before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:var(--bd)}
+.steps:after{content:"";position:absolute;left:11px;top:14px;width:2px;height:calc(var(--p,0)*1%);background:var(--ac);transition:height .6s var(--ease)}
+.steps li{display:flex;align-items:center;gap:12px;height:40px;color:var(--mut);position:relative;z-index:1;transition:color .3s}
+.dot{width:24px;height:24px;border-radius:50%;background:var(--bg);border:2px solid var(--bd);display:grid;place-items:center;font-size:11px;font-weight:600;transition:.35s var(--ease)}
+.steps li.on{color:var(--fg);font-weight:600}.steps li.on .dot{border-color:var(--ac);color:var(--ac);transform:scale(1.15);box-shadow:0 0 0 5px var(--acs)}
+.steps li.done .dot{background:var(--ac);border-color:var(--ac);color:#fff}
+.steps li.done .dot span{display:none}.steps li.done .dot:after{content:"✓"}
+.ver{margin-top:auto;color:var(--mut);font-size:11.5px}
+.main{display:grid;grid-template-rows:1fr 62px;min-height:0;position:relative}
+.stage{position:relative;overflow:hidden}
+.pg{position:absolute;inset:0;padding:30px 34px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(40px);transition:opacity .4s,transform .5s var(--ease);overflow:auto}
+.pg.on{opacity:1;pointer-events:auto;transform:none}
+.pg.out{transform:translateX(-40px)}
+h1{font-size:24px;font-weight:600;letter-spacing:-.3px;margin-bottom:8px}
+.lead{color:var(--mut);line-height:1.55;max-width:44ch}
+.foot{border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 24px;background:var(--sub);transition:.4s}
+.btn{height:32px;padding:0 16px;border-radius:6px;border:1px solid var(--bd);background:var(--sub);font-weight:500;transition:transform .15s,background .2s,border-color .2s,opacity .2s}
+.btn:hover{border-color:var(--mut)}.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--grn);border-color:transparent;color:#fff;position:relative;overflow:hidden}
+.btn.pri:hover{background:var(--grnh)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.pri.rdy:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.4s 1s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+/* welcome */
+.hero{display:grid;grid-template-columns:1fr 230px;gap:20px;align-items:center;flex:1}
+.ft{list-style:none;padding:0;margin-top:20px;display:grid;gap:10px}
+.ft li{display:flex;gap:10px;align-items:center;color:var(--mut);opacity:0;animation:in .5s var(--ease) forwards}
+.ft li:nth-child(1){animation-delay:.3s}.ft li:nth-child(2){animation-delay:.45s}.ft li:nth-child(3){animation-delay:.6s}
+.ft svg{color:var(--ac);flex:none}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.doc{position:relative;width:190px;height:240px;margin:auto;background:#fff;border-radius:8px;border:1px solid var(--bd);padding:18px 16px;display:grid;gap:9px;align-content:start;box-shadow:0 14px 30px rgba(1,4,9,.25);transform:rotate(-3deg);transition:transform .5s var(--ease)}
+.hero:hover .doc{transform:rotate(0) scale(1.04)}
+.doc .bdg{background:#cf222e;color:#fff;font-size:9px;font-weight:700;width:30px;text-align:center;border-radius:3px;padding:2px 0}
+.ln{height:7px;border-radius:4px;background:#d1d9e0;position:relative;overflow:hidden}
+.ln.ed{background:#ddf4ff;outline:1.5px solid #0969da;outline-offset:2px}
+.ln.ed:after{content:"";position:absolute;right:0;top:-2px;width:2px;height:11px;background:#0969da;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.doc .sg{position:absolute;right:14px;bottom:14px;width:70px}
+.doc .sg path{stroke:#0969da;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140;animation:draw 2.6s 1s var(--ease) infinite}
+@keyframes draw{0%{stroke-dashoffset:140}55%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+/* license */
+.lic{flex:1;min-height:0;margin:16px 0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sub);padding:14px 16px;overflow:auto;line-height:1.6;font-size:12.5px;color:var(--mut)}
+.lic h4{color:var(--fg);margin:10px 0 2px;font-size:13px}.lic h4:first-child{margin-top:0}
+.rd{height:3px;background:var(--bd);border-radius:2px;overflow:hidden;margin-bottom:12px}.rd i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s}
+.chk{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.chk input{position:absolute;opacity:0}
+.bx{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--bd);display:grid;place-items:center;flex:none;transition:.2s var(--ease);background:var(--bg)}
+.bx svg{width:12px;stroke:#fff;stroke-width:2.4;fill:none;stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .3s .05s}
+.chk input:checked+.bx{background:var(--ac);border-color:var(--ac)}.chk input:checked+.bx svg{stroke-dashoffset:0}
+.chk input:focus-visible+.bx{outline:2px solid var(--ac);outline-offset:2px}
+.chk.dis{opacity:.45;pointer-events:none}
+/* options */
+.path{display:flex;gap:8px;margin:14px 0 16px}
+.path div{flex:1;height:32px;border:1px solid var(--bd);border-radius:6px;background:var(--sub);display:flex;align-items:center;padding:0 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.path div:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.path input{all:unset;flex:1;color:var(--fg);min-width:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;min-height:0}
+.comps{display:grid;gap:8px}
+.comp{border:1px solid var(--bd);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;transition:border-color .2s,background .2s,transform .2s}
+.comp:hover{border-color:var(--mut);transform:translateX(3px)}
+.comp:has(input:checked){border-color:var(--ac);background:var(--acs)}
+.comp .t{flex:1}.comp small{display:block;color:var(--mut);font-size:11.5px}.comp em{font-style:normal;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.side h3{font-size:12.5px;font-weight:600;margin-bottom:8px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.th{border:1.5px solid var(--bd);border-radius:8px;padding:6px;background:none;text-align:left;transition:.25s var(--ease)}
+.th:hover{transform:translateY(-2px)}.th[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.th .pv{height:44px;border-radius:5px;display:grid;grid-template-columns:14px 1fr;overflow:hidden;border:1px solid rgba(128,128,128,.3);margin-bottom:5px}
+.th .pv i{display:block}.th span{font-size:12px;padding:0 2px}
+.size{border-top:1px solid var(--bd);padding-top:12px;display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px}
+.size b{color:var(--fg);font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:3px;background:var(--bd);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ac);border-radius:3px;transition:width .5s var(--ease)}
+/* install */
+.ins{display:grid;grid-template-columns:150px 1fr;gap:24px;margin-top:16px;flex:1;min-height:0}
+.sheet{width:150px;height:190px;background:#fff;border-radius:6px;border:1px solid var(--bd);padding:14px 12px;display:grid;gap:8px;align-content:start;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(1,4,9,.22)}
+.sheet .ln{transform-origin:left;transform:scaleX(0);transition:transform .45s var(--ease)}
+.sheet .ln.f{transform:scaleX(1)}
+.stamp{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;border:2.5px solid #1a7f37;color:#1a7f37;display:grid;place-items:center;font-weight:700;font-size:20px;transform:scale(2.4) rotate(-20deg);opacity:0;transition:.45s cubic-bezier(.3,1.6,.5,1)}
+.sheet.ok .stamp{transform:rotate(-12deg);opacity:1}
+.pct{font-size:44px;font-weight:600;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1}
+.pct small{font-size:20px;color:var(--mut);letter-spacing:0}
+.job{color:var(--mut);margin:6px 0 14px;height:20px}
+.pbar{height:10px;border-radius:5px;background:var(--sub);border:1px solid var(--bd);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,var(--ac),var(--ok));position:relative;transition:width .2s linear}
+.pbar i:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px);animation:mv .7s linear infinite}
+.fin .pbar i:after{animation:none;background:none}
+@keyframes mv{to{background-position:16px 0}}
+.log{margin-top:14px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--bd);border-radius:8px;background:var(--sub);padding:10px 12px;mask:linear-gradient(transparent,#000 40%)}
+.log div{animation:in .3s var(--ease);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.log b{color:var(--ok);font-weight:400}
+/* done */
+.done{align-items:center;justify-content:center;text-align:center}
+.ring{width:96px;height:96px;margin-bottom:18px}
+.ring circle{fill:none;stroke:var(--ok);stroke-width:4;stroke-dasharray:289;stroke-dashoffset:289;transform:rotate(-90deg);transform-origin:center}
+.ring path{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.pg.on .ring circle{animation:dr .8s var(--ease) forwards}.pg.on .ring path{animation:dr2 .5s .7s var(--ease) forwards}
+@keyframes dr{to{stroke-dashoffset:0}}@keyframes dr2{to{stroke-dashoffset:0}}
+.done .lead{margin:0 auto 18px}.done .chk{justify-content:center;margin:6px 0}
+.cf{position:absolute;width:8px;height:12px;top:30%;left:50%;border-radius:2px;pointer-events:none;animation:fall 1.6s var(--ease) forwards}
+@keyframes fall{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.cn{display:none}
+@media(max-width:700px){.body{grid-template-columns:1fr}.rail{display:none}.hero{grid-template-columns:1fr}.hero .doc{display:none}.cols{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="win" role="application" aria-label="Trexel PDF Setup">
+  <div class="bar">
+    <span class="mk">T</span><b>Trexel PDF</b><i>Setup</i><span class="sp"></span>
+    <button id="tt" aria-label="Toggle theme" title="Toggle theme"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>
+    <button id="minimize" aria-label="Minimize"><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button class="x" aria-label="Close"><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="body">
+    <aside class="rail">
+      <h2>Install Trexel PDF</h2><p>Edit, sign and organize PDFs.</p>
+      <ol class="steps" id="steps">
+        <li><span class="dot"><span>1</span></span>Welcome</li>
+        <li><span class="dot"><span>2</span></span>License</li>
+        <li><span class="dot"><span>3</span></span>Customize</li>
+        <li><span class="dot"><span>4</span></span>Install</li>
+        <li><span class="dot"><span>5</span></span>Finish</li>
+      </ol>
+      <div class="ver" id="version">Checking latest release…</div>
+    </aside>
+    <section class="main">
+      <div class="stage">
+        <!-- 0 -->
+        <div class="pg on"><div class="hero">
+          <div><h1>Your PDFs, fully editable.</h1>
+          <p class="lead">Setup downloads the latest Trexel PDF release and installs it on this computer. An internet connection is required.</p>
+          <ul class="ft">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Edit text and images</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c3-8 5-9 6-7s-1 6 1 6 3-5 5-5 1 4 3 4h3"/></svg>Fill forms and sign</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>Merge and split pages</li>
+          </ul></div>
+          <div class="doc" aria-hidden="true"><span class="bdg">PDF</span><i class="ln" style="width:70%"></i><i class="ln" style="width:92%"></i><i class="ln ed" style="width:58%"></i><i class="ln" style="width:85%"></i><i class="ln" style="width:76%"></i><i class="ln" style="width:40%"></i>
+          <svg class="sg" viewBox="0 0 70 30"><path d="M2 22c8-20 12-20 12-8s-6 12 0 6 8-10 12-4 6 4 10 0 8-6 12-2 8 8 14 2"/></svg></div>
+        </div></div>
+        <!-- 1 -->
+        <div class="pg"><h1>License agreement</h1><p class="lead">Scroll to the end to continue.</p>
+          <div class="lic" id="lic"><h4>1. Your rights</h4>You may install and use Trexel PDF on devices you own or manage, for personal or business use.<h4>2. Your files</h4>Documents you open stay on your device. Trexel PDF never uploads them unless you choose to share or sync.<h4>3. Updates</h4>Trexel PDF checks for updates in the background. You can turn this off in Settings at any time.<h4>4. Restrictions</h4>You may not resell, sublicense, or reverse engineer the software, except where the law allows it.<h4>5. Warranty</h4>The software is provided as is, without warranty of any kind. Trexel is not liable for lost data, so keep backups of important documents.<h4>6. Termination</h4>This license ends if you break these terms. You must then uninstall the software and delete its copies.<h4>7. Contact</h4>Questions about this agreement go to legal@trexel.example.</div>
+          <div class="rd"><i id="rdb"></i></div>
+          <label class="chk dis" id="acw"><input type="checkbox" id="ac"><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.3l2.7 2.7L10 3.3"/></svg></span>I accept the terms of the license agreement</label>
+        </div>
+        <!-- 2 -->
+        <div class="pg"><h1>Customize your install</h1>
+          <div class="path"><div><input id="dir" value="" aria-label="Install folder" spellcheck="false"></div><button class="btn" id="br">Browse</button></div>
+          <div class="cols">
+            <div class="comps" id="comps"></div>
+            <div class="side">
+              <h3>Installer appearance</h3>
+              <div class="themes">
+                <button class="th" data-t="light" aria-pressed="false"><div class="pv" style="background:#fff"><i style="background:#f6f8fa"></i><i></i></div><span>Light</span></button>
+                <button class="th" data-t="dark" aria-pressed="true"><div class="pv" style="background:#0d1117"><i style="background:#151b23"></i><i></i></div><span>Dark</span></button>
+              </div>
+              <div class="size"><span>Download size</span><b id="sz">Checking…</b></div>
+              <div class="meter"><i id="mt"></i></div>
+              <label class="chk" style="margin-top:14px"><input id="desktopShortcut" type="checkbox" checked><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.3l2.7 2.7L10 3.3"/></svg></span>Create desktop shortcut</label>
+            </div>
+          </div>
+        </div>
+        <!-- 3 -->
+        <div class="pg" id="insPg"><h1 id="insH">Downloading Trexel PDF</h1><p class="lead">Keep this window open while setup downloads and installs the app.</p>
+          <div class="ins"><div class="sheet" id="sheet" aria-hidden="true"><span class="bdg" style="background:#cf222e;color:#fff;font-size:9px;font-weight:700;width:30px;text-align:center;border-radius:3px;padding:2px 0">PDF</span></div>
+          <div style="display:flex;flex-direction:column;min-height:0"><div class="pct" id="pct" aria-live="polite">0<small>%</small></div><div class="job" id="job">Preparing…</div><div class="pbar"><i id="pb"></i></div><div class="log" id="log"></div></div></div>
+        </div>
+        <!-- 4 -->
+        <div class="pg done"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M30 52l14 14 27-30"/></svg>
+          <h1>Trexel PDF is ready</h1><p class="lead">Open a PDF and start editing, or launch the app now.</p>
+          <label class="chk"><input id="launchApp" type="checkbox" checked><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.3l2.7 2.7L10 3.3"/></svg></span>Launch Trexel PDF</label>
+        </div>
+      </div>
+      <div class="foot"><button class="btn" id="back" disabled>Back</button><button class="btn pri rdy" id="next">Get started</button></div>
+    </section>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s),pages=[...document.querySelectorAll('.pg')],stepEls=[...document.querySelectorAll('#steps li')];
+const root=document.documentElement,installer=window.trexelInstaller;
+let cur=0,busy=false,installComplete=false;
+
+function theme(value){root.dataset.theme=value;document.querySelectorAll('.th').forEach(button=>button.setAttribute('aria-pressed',button.dataset.t===value))}
+$('#tt').onclick=()=>theme(root.dataset.theme==='dark'?'light':'dark');
+document.querySelectorAll('.th').forEach(button=>button.onclick=()=>theme(button.dataset.t));
+$('#minimize').onclick=()=>installer.minimize();
+
+const component=document.createElement('label');
+component.className='comp chk dis';
+component.innerHTML='<input type="checkbox" checked disabled><span class="bx"><svg viewBox="0 0 12 12"><path d="M2 6.3l2.7 2.7L10 3.3"/></svg></span><span class="t">Trexel PDF application<small>Required application files</small></span><em id="downloadSize">—</em>';
+$('#comps').append(component);
+
+function formatSize(bytes){return Math.max(1,Math.round(bytes/(1024*1024)))+' MB'}
+function addLog(message,complete){
+ const line=document.createElement('div');
+ if(complete){const mark=document.createElement('b');mark.textContent='✓';line.append(mark)}
+ line.append(document.createTextNode((complete?' ':'')+message));
+ $('#log').append(line);
+ while($('#log').children.length>9)$('#log').firstChild.remove();
+}
+
+function setProgress(update){
+ const progress=Math.max(0,Math.min(100,Number(update.progress)||0));
+ $('#pct').innerHTML=Math.floor(progress)+'<small>%</small>';
+ $('#pb').style.width=progress+'%';
+ const lineCount=[...$('#sheet').querySelectorAll('.ln')];
+ lineCount.forEach((line,index)=>line.classList.toggle('f',index<Math.floor(progress/10)));
+ if(update.stage!==$('#job').dataset.stage){
+  const previous=$('#job').dataset.stage;
+  if(previous)addLog(previous,true);
+  $('#job').dataset.stage=update.stage;
+  $('#job').textContent=update.stage;
+  if(update.detail)addLog(update.detail);
+ }else if(update.detail){
+  $('#job').textContent=update.detail;
+ }
+}
+
+async function loadReleaseInfo(){
+ try{
+  const initial=await installer.getInitialState();
+  $('#dir').value=initial.installPath;
+  const release=initial.release;
+  $('#version').textContent='Version '+release.version+' · 64-bit';
+  $('#sz').textContent=formatSize(release.size);
+  $('#downloadSize').textContent=formatSize(release.size);
+  $('#mt').style.width='100%';
+ }catch(error){
+  $('#version').textContent='Latest release unavailable';
+  $('#sz').textContent='Unavailable';
+  $('#downloadSize').textContent='—';
+  addLog('Could not check the latest release: '+error.message);
+ }
+}
+
+$('#br').onclick=async()=>{
+ try{
+  const selected=await installer.chooseDirectory();
+  if(selected)$('#dir').value=selected;
+ }catch(error){alert('Could not choose an installation folder: '+error.message)}
+};
+
+function gate(){
+ const next=$('#next');
+ next.disabled=cur===1?!$('#ac').checked:cur===3&&busy;
+ next.classList.toggle('rdy',!next.disabled&&cur!==3);
+}
+$('#ac').addEventListener('change',gate);
+function updateLicenseProgress(){
+ const license=$('#lic'),maxScroll=license.scrollHeight-license.clientHeight;
+ const progress=maxScroll<=0?100:Math.min(100,license.scrollTop/maxScroll*100);
+ $('#rdb').style.width=progress+'%';
+ if(progress>=97)$('#acw').classList.remove('dis');
+}
+$('#lic').addEventListener('scroll',updateLicenseProgress);
+function go(index){
+ if(index===cur)return;
+ pages[cur].classList.remove('on');
+ pages[cur].classList.toggle('out',index>cur);
+ cur=index;
+ pages[index].classList.remove('out');
+ pages[index].classList.add('on');
+ stepEls.forEach((step,stepIndex)=>{
+  step.classList.toggle('on',stepIndex===index);
+  step.classList.toggle('done',stepIndex<index);
+ });
+ $('#steps').style.setProperty('--p',index/(stepEls.length-1)*100*.9);
+ const next=$('#next'),back=$('#back');
+ back.disabled=index===0||index>=3;
+ back.style.visibility=index===4?'hidden':'';
+ next.textContent=['Get started','Continue','Install','Install','Finish'][index];
+ if(index===1){$('#ac').checked=false;requestAnimationFrame(updateLicenseProgress)}
+ gate();
+ if(index===3)install();
+ if(index===4)confetti();
+}
+
+async function install(){
+ if(busy)return;
+ busy=true;
+ installComplete=false;
+ gate();
+ $('#next').classList.remove('rdy');
+ $('#insPg').classList.remove('fin');
+ $('#insH').textContent='Downloading Trexel PDF';
+ $('#job').dataset.stage='';
+ $('#job').textContent='Preparing download…';
+ $('#pct').innerHTML='0<small>%</small>';
+ $('#pb').style.width='0%';
+ $('#log').replaceChildren();
+ const sheet=$('#sheet');
+ sheet.className='sheet';
+ sheet.querySelectorAll('.ln').forEach(line=>line.remove());
+ for(let index=0;index<10;index++){
+  const line=document.createElement('i');
+  line.className='ln';
+  line.style.width=(45+Math.random()*50)+'%';
+  sheet.append(line);
+ }
+
+ try{
+  const result=await installer.install({
+   installPath:$('#dir').value,
+   createDesktopShortcut:$('#desktopShortcut').checked
+  });
+  installComplete=true;
+  $('#insH').textContent='Installation complete';
+  $('#job').textContent='Installed to '+result.installPath;
+  $('#insPg').classList.add('fin');
+  sheet.classList.add('ok');
+  addLog('Trexel PDF '+result.version+' installed successfully.',true);
+  result.warnings.forEach(warning=>addLog('Warning: '+warning));
+  $('#next').textContent='Next';
+ }catch(error){
+  $('#insH').textContent='Installation failed';
+  $('#job').textContent='Setup could not complete.';
+  addLog(error.message);
+  $('#next').textContent='Retry';
+ }finally{
+  busy=false;
+  $('#next').disabled=false;
+  $('#next').classList.add('rdy');
+ }
+}
+
+async function finish(){
+ if($('#launchApp').checked){
+  try{await installer.launch()}
+  catch(error){alert('Trexel PDF was installed, but could not be launched: '+error.message)}
+ }
+ installer.close();
+}
+
+$('#next').onclick=()=>{
+ if(cur===4){finish();return}
+ if(cur===3){if(installComplete)go(4);else install();return}
+ go(cur+1);
+};
+$('#back').onclick=()=>go(cur-1);
+$('.x').onclick=()=>{
+ if(busy&&!confirm('Cancel the download and installation?'))return;
+ installer.close();
+};
+installer.onProgress(setProgress);
+
+function confetti(){
+ const colors=['var(--ac)','var(--ok)','#8b5cf6','#ec4899','#ffd33d'];
+ for(let index=0;index<36;index++){
+  const piece=document.createElement('i');
+  piece.className='cf';
+  piece.style.background=colors[index%colors.length];
+  piece.style.setProperty('--x',(Math.random()*500-250)+'px');
+  piece.style.setProperty('--y',(Math.random()*300+60)+'px');
+  piece.style.setProperty('--r',(Math.random()*720-360)+'deg');
+  piece.style.animationDelay=(.6+Math.random()*.2)+'s';
+  piece.style.opacity=0;
+  piece.addEventListener('animationstart',()=>piece.style.opacity=1);
+  pages[4].append(piece);
+  setTimeout(()=>piece.remove(),2600);
+ }
+}
+
+stepEls[0].classList.add('on');
+$('#next').disabled=false;
+loadReleaseInfo();
+</script>
+</body>
+</html>
