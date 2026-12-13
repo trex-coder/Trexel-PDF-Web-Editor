@@ -5,6 +5,7 @@ const path = require("node:path");
 const test = require("node:test");
 const {
   createUninstallerFiles,
+  ensureAppUpdateConfig,
   normalizeInstallPath,
   parseLatestRelease,
   resolvePayloadPath,
@@ -85,6 +86,38 @@ test("validates the app payload files, including app.asar", async t => {
   await validatePayloadFiles(payloadDirectory);
   await fs.rm(path.join(resourcesDirectory, "app.asar"));
   await assert.rejects(validatePayloadFiles(payloadDirectory), { code: "ENOENT" });
+});
+
+test("repairs a missing app-update.yml from the installer bundle", async t => {
+  const payloadDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "trexel-payload-test-"));
+  t.after(() => fs.rm(payloadDirectory, { recursive: true, force: true }));
+  const resourcesDirectory = path.join(payloadDirectory, "resources");
+  await fs.mkdir(resourcesDirectory);
+  await Promise.all([
+    fs.writeFile(path.join(payloadDirectory, "Trexel PDF.exe"), ""),
+    fs.writeFile(path.join(resourcesDirectory, "app.asar"), "")
+  ]);
+
+  await ensureAppUpdateConfig(payloadDirectory);
+
+  const installedConfig = await fs.readFile(path.join(resourcesDirectory, "app-update.yml"));
+  const bundledConfig = await fs.readFile(path.join(__dirname, "..", "build", "app-update.yml"));
+  assert.deepEqual(installedConfig, bundledConfig);
+  await validatePayloadFiles(payloadDirectory);
+});
+
+test("preserves a non-empty app-update.yml already in the payload", async t => {
+  const payloadDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "trexel-payload-test-"));
+  t.after(() => fs.rm(payloadDirectory, { recursive: true, force: true }));
+  const resourcesDirectory = path.join(payloadDirectory, "resources");
+  await fs.mkdir(resourcesDirectory);
+  const configPath = path.join(resourcesDirectory, "app-update.yml");
+  const existingConfig = Buffer.from("provider: generic\nurl: https://updates.example.test\n");
+  await fs.writeFile(configPath, existingConfig);
+
+  await ensureAppUpdateConfig(payloadDirectory);
+
+  assert.deepEqual(await fs.readFile(configPath), existingConfig);
 });
 
 test("creates the uninstaller separately in the install directory", async t => {

@@ -3397,6 +3397,33 @@ function localPdfFontFamily(pdfFontName,fallback){
   if(name&&!/^gd\d+f\d+$/.test(compact)&&/^[A-Za-z0-9 ._-]{1,80}$/.test(name))return name.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]+/g," ").trim();
   return fallback||"sans-serif";
 }
+function loadedPdfFontFamily(font){
+  const family=font&&(font.cssFontInfo&&font.cssFontInfo.fontFamily||font.data&&font.loadedName||font.systemFontInfo&&font.systemFontInfo.loadedName);
+  if(!family||!document.fonts)return "";
+  const expected=String(family).replace(/^["']|["']$/g,"").toLowerCase();
+  return Array.from(document.fonts).some(face=>face.status==="loaded"&&String(face.family).replace(/^["']|["']$/g,"").toLowerCase()===expected)?String(family):"";
+}
+function pdfFontFamilyName(value){return String(value||"").split(",")[0].replace(/^["'\s]+|["'\s]+$/g,"").toLowerCase()}
+function usesPdfFontFace(o){return !!(o.pdfFontFamily&&pdfFontFamilyName(o.fontFamily)===pdfFontFamilyName(o.pdfFontFamily))}
+function samplePdfTextColor(canvas,pageWidth,item){
+  const context=canvas.getContext("2d"),scale=canvas.width/pageWidth;
+  if(!context)return "";
+  const left=Math.max(0,Math.floor((item.x-1)*scale)),top=Math.max(0,Math.floor((item.y-2)*scale));
+  const right=Math.min(canvas.width,Math.ceil((item.x+item.w+1)*scale));
+  const bottom=Math.min(canvas.height,Math.ceil((item.y+item.height+2)*scale));
+  if(right<=left||bottom<=top)return "";
+  const pixels=context.getImageData(left,top,right-left,bottom-top).data,buckets=new Map();
+  for(let i=0;i<pixels.length;i+=4){
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    if(pixels[i+3]<64||(r+g+b)/3>245)continue;
+    const key=(r>>4)+","+(g>>4)+","+(b>>4),bucket=buckets.get(key)||{count:0,r:0,g:0,b:0};
+    bucket.count++;bucket.r+=r;bucket.g+=g;bucket.b+=b;buckets.set(key,bucket);
+  }
+  let dominant=null;
+  buckets.forEach(bucket=>{if(!dominant||bucket.count>dominant.count)dominant=bucket});
+  if(!dominant)return "";
+  return "#"+[dominant.r,dominant.g,dominant.b].map(value=>Math.round(value/dominant.count).toString(16).padStart(2,"0")).join("");
+}
 function onlinePdfFontFamily(pdfFontName,fallback){
   const name=cleanPdfFontName(pdfFontName)||cleanPdfFontName(fallback),compact=name.toLowerCase().replace(/[^a-z0-9]/g,"");
   if(!name||/^(serif|sansserif|monospace|symbol|zapfdingbats)$/.test(compact)||/^gd\d+f\d+$/.test(compact))return "";
@@ -4743,14 +4770,28 @@ function groupPdfTextLines(items,styles,transform){
     const style=styles[textItem.fontName]||{},ascent=Number.isFinite(style.ascent)?style.ascent:.75,descent=Number.isFinite(style.descent)?style.descent:-.2;
     const x=matrix[4],baseline=matrix[5],width=Math.max(0,textItem.width||0);
     const height=(ascent-descent+.2)*size;
-    const item={str:textItem.str,x,y:baseline-(ascent+.1)*size,w:width,s:size,fontName:textItem.fontName,
+    const fontName=String(textItem.fontName||""),itemY=baseline-(ascent+.1)*size;
+    const run={str:textItem.str,x,y:itemY,w:width,s:size,fontName,fontFamily:style.fontFamily||"sans-serif",ascent,descent,height,baseline};
+    const item={str:textItem.str,x,y:itemY,w:width,s:size,fontName,
       fontFamily:style.fontFamily||"sans-serif",ascent,descent,height,maskY:baseline-(ascent+.1)*size,maskHeight:height,baseline,endsLine:!!textItem.hasEOL};
+    item.runs=[run];item._fontWidths={[fontName]:width};
     const line=lines[lines.length-1],gap=line?item.x-(line.x+line.w):Infinity;
     const sameLine=line&&!line.endsLine&&Math.abs(item.baseline-line.baseline)<=Math.max(1.5,Math.min(item.s,line.s)*.3)&&
       gap<=Math.max(24,Math.max(item.s,line.s)*3)&&gap>=-Math.max(item.s,line.s)*.75;
     if(!sameLine){lines.push(item);return}
-    if(gap>Math.max(1,item.s*.18)&&!/\s$/.test(line.str)&&!/^\s/.test(item.str))line.str+=" ";
+    if(gap>Math.max(1,item.s*.18)&&!/\s$/.test(line.str)&&!/^\s/.test(item.str)){
+      line.str+=" ";
+      line.runs.push(Object.assign({},line.runs[line.runs.length-1],{str:" "}));
+    }
     line.str+=item.str;
+    line.runs.push(run);
+    line._fontWidths[fontName]=(line._fontWidths[fontName]||0)+width;
+    const dominantFont=Object.keys(line._fontWidths).reduce((dominant,name)=>line._fontWidths[name]>line._fontWidths[dominant]?name:dominant,Object.keys(line._fontWidths)[0]);
+    const dominantRun=line.runs.find(candidate=>candidate.fontName===dominantFont);
+    if(dominantRun){
+      line.fontName=dominantRun.fontName;line.fontFamily=dominantRun.fontFamily;line.s=dominantRun.s;
+      line.ascent=dominantRun.ascent;line.descent=dominantRun.descent;line.height=dominantRun.height;
+    }
     const right=Math.max(line.x+line.w,item.x+item.w);
     line.x=Math.min(line.x,item.x);line.w=right-line.x;
     const maskBottom=Math.max(line.maskY+line.maskHeight,item.maskY+item.maskHeight);
@@ -4758,6 +4799,46 @@ function groupPdfTextLines(items,styles,transform){
     line.endsLine=item.endsLine;
   });
   return lines;
+}
+function groupPdfTextParagraphs(lines){
+  const paragraphs=[];
+  lines.forEach(line=>{
+    const paragraph=paragraphs[paragraphs.length-1],previous=paragraph&&paragraph.lastLine;
+    const size=Math.max(line.s,previous?previous.s:line.s),baselineGap=previous?line.baseline-previous.baseline:Infinity;
+    const alignmentTolerance=Math.max(6,size*.5),indentTolerance=Math.max(10,size*2.5);
+    const sameFont=!previous||!previous.fontName||!line.fontName||previous.fontName===line.fontName;
+    const sameSize=!previous||Math.abs(previous.s-line.s)<=Math.max(1,size*.08);
+    const followsBaseline=previous&&baselineGap>=size*.75&&baselineGap<=size*1.65;
+    const followsColumn=previous&&Math.abs(line.x-paragraph.baseX)<=alignmentTolerance;
+    const firstLineIndent=previous&&paragraph.lineCount===1&&Math.abs(line.x-previous.x)<=indentTolerance;
+    if(!previous||!sameFont||!sameSize||!followsBaseline||(!followsColumn&&!firstLineIndent)){
+      const item=Object.assign({},line,{maskX:line.x,maskWidth:line.w,runs:line.runs.map(run=>Object.assign({},run))});
+      paragraphs.push({item,lastLine:line,baseX:line.x,lineCount:1});
+      return;
+    }
+    const item=paragraph.item,right=Math.max(item.x+item.w,line.x+line.w),left=Math.min(item.maskY,line.maskY);
+    const maskX=Math.min(item.maskX,line.x),maskRight=Math.max(item.maskX+item.maskWidth,line.x+line.w);
+    const maskBottom=Math.max(item.maskY+item.maskHeight,line.maskY+line.maskHeight);
+    if(paragraph.lineCount===1){
+      paragraph.baseX=line.x;
+      item.textIndent=paragraph.lastLine.x-line.x;
+      item.x=line.x;
+      item.lineHeight=baselineGap;
+    }else{
+      item.lineHeight=(item.lineHeight*(paragraph.lineCount-1)+baselineGap)/paragraph.lineCount;
+    }
+    const lineBreak=Object.assign({},line.runs[0]||item.runs[item.runs.length-1],{str:"\n"});
+    item.runs.push(lineBreak,...line.runs.map(run=>Object.assign({},run)));
+    item.str+="\n"+line.str;
+    item.w=right-item.x;
+    item.maskX=maskX;
+    item.maskWidth=maskRight-maskX;
+    item.maskY=left;
+    item.maskHeight=maskBottom-left;
+    paragraph.lastLine=line;
+    paragraph.lineCount++;
+  });
+  return paragraphs.map(paragraph=>{delete paragraph.item._fontWidths;return paragraph.item});
 }
 async function renderPdfPages(bytes,sequence,run){
   try{
@@ -4772,20 +4853,42 @@ async function renderPdfPages(bytes,sequence,run){
       const page=await doc.getPage(i),vp=page.getViewport({scale:1});
       const tc=await page.getTextContent();
       if(sequence!==renderSequence)return;
-      const items=groupPdfTextLines(tc.items,tc.styles,vp.transform);
+      const items=groupPdfTextParagraphs(groupPdfTextLines(tc.items,tc.styles,vp.transform));
       await mkPage(i-1,vp.width,vp.height,items,(c,k,background)=>page.render({canvasContext:c,viewport:page.getViewport({scale:k}),background}));
+      const P=S.pages[i-1];
       items.forEach(item=>{
-        const font=page.commonObjs.has(item.fontName)?page.commonObjs.get(item.fontName):null;
-        item.pdfFontName=font&&font.name?String(font.name):"";
-        item.bold=!!(font&&font.bold);item.italic=!!(font&&font.italic);
-        item.fontFamily=localPdfFontFamily(item.pdfFontName,item.fontFamily);
-        const family=onlinePdfFontFamily(item.pdfFontName,item.fontFamily);
-        if(!family)return;
-        const key=family.toLowerCase();
-        if(!fontUsers.has(key))fontUsers.set(key,{family,items:[],characters:new Set(),sourceNames:new Set()});
-        const entry=fontUsers.get(key);entry.items.push(item);
-        const sourceName=cleanPdfFontName(item.pdfFontName||item.fontName);if(sourceName)entry.sourceNames.add(sourceName);
-        for(const character of item.str){if(entry.characters.size>=256)break;entry.characters.add(character)}
+        const dominantRun=item.runs.find(run=>run.fontName===item.fontName)||item.runs[0];
+        const blockColor=samplePdfTextColor(P.cv,P.w,{
+          x:Number.isFinite(item.maskX)?item.maskX:item.x,y:Number.isFinite(item.maskY)?item.maskY:item.y,
+          w:item.maskWidth||item.w,height:item.maskHeight||item.height
+        })||"#000000";
+        item.runs.forEach(run=>{
+          const font=page.commonObjs.has(run.fontName)?page.commonObjs.get(run.fontName):null;
+          run.pdfFontName=font&&font.name?String(font.name):"";
+          run.sourceFont=run.pdfFontName||run.fontName;
+          run.bold=!!(font&&font.bold);run.italic=!!(font&&font.italic);
+          const pdfFontFamily=loadedPdfFontFamily(font);
+          run.fontFamily=pdfFontFamily||localPdfFontFamily(run.pdfFontName,run.fontFamily);
+          run.pdfFontFamily=pdfFontFamily;
+          run.color=samplePdfTextColor(P.cv,P.w,run)||blockColor;
+          const family=onlinePdfFontFamily(run.pdfFontName,run.fontFamily);
+          if(!family||pdfFontFamily)return;
+          const key=family.toLowerCase();
+          if(!fontUsers.has(key))fontUsers.set(key,{family,items:[],characters:new Set(),sourceNames:new Set()});
+          const entry=fontUsers.get(key);entry.items.push(run);
+          if(run===dominantRun)entry.items.push(item);
+          const sourceName=cleanPdfFontName(run.pdfFontName||run.fontName);if(sourceName)entry.sourceNames.add(sourceName);
+          for(const character of run.str){if(entry.characters.size>=256)break;entry.characters.add(character)}
+        });
+        const pdfFontName=dominantRun.pdfFontName||dominantRun.fontName;
+        item.pdfFontName=dominantRun.pdfFontName||"";
+        item.bold=!!dominantRun.bold;item.italic=!!dominantRun.italic;
+        item.fontFamily=dominantRun.fontFamily;item.pdfFontFamily=dominantRun.pdfFontFamily||"";
+        item.color=dominantRun.color||"#000000";
+        if(!item.pdfFontFamily){
+          const family=onlinePdfFontFamily(pdfFontName,item.fontFamily),entry=family&&fontUsers.get(family.toLowerCase());
+          if(entry&&!entry.items.includes(item))entry.items.push(item);
+        }
       });
       setLoadingProgress(40+(i/doc.numPages)*55,"Rendered page "+i+" of "+doc.numPages+".",run);
     }
@@ -5463,17 +5566,77 @@ function formatTextListLines(o,text){
     return marker+(marker?" ":"")+line;
   });
 }
+function appendPdfTextRuns(element,runs){
+  runs.forEach(run=>{
+    String(run.str||"").split("\n").forEach((text,index)=>{
+      if(index)element.append(document.createElement("br"));
+      if(!text)return;
+      const span=document.createElement("span"),usesPdfFont=usesPdfFontFace(run);
+      span.textContent=text;span.style.fontSize=(run.s||run.size||16)+"px";
+      span.style.fontFamily=run.fontFamily||"Helvetica,Arial,sans-serif";
+      span.style.fontWeight=run.fontWeight||(usesPdfFont?"normal":run.bold?"bold":"normal");
+      span.style.fontStyle=run.fontStyle||(usesPdfFont?"normal":run.italic?"italic":"normal");
+      span.style.color=run.color||element.style.color||"#000000";
+      if(usesPdfFont){
+        span.dataset.pdfFontFamily=run.pdfFontFamily;
+        span.dataset.pdfBold=String(!!run.bold);span.dataset.pdfItalic=String(!!run.italic);
+        span.dataset.pdfSourceFont=run.sourceFont||run.pdfFontName||"";
+      }
+      element.append(span);
+    });
+  });
+}
+function cssTextColor(value,fallback){
+  if(/^#[0-9a-f]{6}$/i.test(value||""))return value;
+  const match=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(value||"");
+  return match?"#"+match.slice(1,4).map(channel=>Math.max(0,Math.min(255,+channel)).toString(16).padStart(2,"0")).join(""):fallback;
+}
+function collectEditablePdfTextRuns(element,fallback){
+  const runs=[];
+  const append=(text,node)=>{
+    if(!text)return;
+    const target=node&&node.nodeType===Node.ELEMENT_NODE?node:element,style=getComputedStyle(target);
+    const fontFace=target.closest("[data-pdf-font-family]"),run={
+      str:text,fontFamily:style.fontFamily||fallback.fontFamily,pdfFontFamily:fontFace&&fontFace.dataset.pdfFontFamily||"",
+      sourceFont:fontFace&&fontFace.dataset.pdfSourceFont||"",
+      s:parseFloat(style.fontSize)||fallback.size,
+      bold:fontFace?fontFace.dataset.pdfBold==="true":style.fontWeight==="bold"||parseInt(style.fontWeight,10)>=600,
+      italic:fontFace?fontFace.dataset.pdfItalic==="true":/italic|oblique/i.test(style.fontStyle),
+      color:cssTextColor(style.color,fallback.color||"#000000")
+    };
+    const previous=runs[runs.length-1];
+    if(previous&&["fontFamily","pdfFontFamily","s","bold","italic","color"].every(key=>previous[key]===run[key]))previous.str+=text;
+    else runs.push(run);
+  };
+  const visit=node=>{
+    if(node.nodeType===Node.TEXT_NODE){append(node.nodeValue,node.parentElement);return}
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    if(node!==element&&node.tagName==="BR"){append("\n",node.parentElement);return}
+    const block=node!==element&&(node.tagName==="DIV"||node.tagName==="P");
+    if(block&&runs.length&&!runs[runs.length-1].str.endsWith("\n"))append("\n",node.parentElement);
+    Array.from(node.childNodes).forEach(visit);
+    if(block&&runs.length&&!runs[runs.length-1].str.endsWith("\n"))append("\n",node.parentElement);
+  };
+  Array.from(element.childNodes).forEach(visit);
+  if(runs.length&&runs[runs.length-1].str.endsWith("\n"))runs[runs.length-1].str=runs[runs.length-1].str.slice(0,-1);
+  return runs.filter(run=>run.str);
+}
 function mk(o){
   const d=document.createElement("div");d.className="ob "+o.t+(o.t==="shape"?" shape-"+o.shape:"")+(S.sel===o.id?" sel":"");d.dataset.id=o.id;
   d.style.left=o.x+"px";d.style.top=o.y+"px";d.style.opacity=o.op;
   if(o.t==="text"||o.t==="edit"){
-    d.textContent=formatTextListLines(o,o.text).join("\n");d.style.fontSize=o.size+"px";d.style.color=o.color;
+    d.style.fontSize=o.size+"px";d.style.color=o.color;
     d.style.fontFamily=o.fontFamily||"Helvetica,Arial,sans-serif";
-    d.style.fontWeight=o.fontWeight||(o.bold?"bold":"normal");
-    d.style.fontStyle=o.fontStyle||(o.italic?"italic":"normal");
+    const usesPdfFont=usesPdfFontFace(o);
+    d.style.fontWeight=o.fontWeight||(usesPdfFont?"normal":o.bold?"bold":"normal");
+    d.style.fontStyle=o.fontStyle||(usesPdfFont?"normal":o.italic?"italic":"normal");
+    d.style.textIndent=(o.textIndent||0)+"px";
+    d.style.lineHeight=(o.lineHeight||1.2*o.size)+"px";
     d.style.textDecoration=o.underline&&o.strike?"underline line-through":o.underline?"underline":o.strike?"line-through":"none";
     d.style.width=textBoxWidth(o)+"px";
     d.style.textAlign=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
+    if(o.t==="edit"&&o.richRuns&&o.richRuns.length&&(!o.listStyle||o.listStyle==="none"))appendPdfTextRuns(d,o.richRuns);
+    else d.textContent=formatTextListLines(o,o.text).join("\n");
   }
   else{
     d.style.width=o.w+"px";d.style.height=o.h+"px";
@@ -5539,7 +5702,7 @@ function updateEditMasks(P){
   });
 }
 function refresh(o){const P=pageBySourceIndex(S.pages,o.p);if(!P)return;let old=P.ol.querySelector('.ob[data-id="'+o.id+'"]');
-  if(old&&old.isContentEditable){old.blur();old=P.ol.querySelector('.ob[data-id="'+o.id+'"]')}
+  if(old&&old.isContentEditable){old.blur();if(!S.objs.includes(o))return;old=P.ol.querySelector('.ob[data-id="'+o.id+'"]')}
   const n=mk(o);old?old.replaceWith(n):P.ol.append(n);
   updateEditMasks(P);
   P.ol.querySelectorAll(".tl").forEach(t=>t.hidden=S.objs.some(e=>e.t==="edit"&&e.key===t.dataset.k))}
@@ -5549,7 +5712,7 @@ function select(id){if(isViewOnly())id=null;const prev=selObj();S.sel=id;if(prev
 function add(o){o.id=S.nid++;S.objs.push(o);return o}
 function remove(o){S.objs=S.objs.filter(x=>x!==o);if(S.sel===o.id)S.sel=null;const index=S.pages.findIndex(page=>page.sourceIndex===o.p);if(index>=0)drawObjs(index)}
 function editAppearance(o){
-  return{x:o.x,y:o.y,size:o.size,color:o.color,op:o.op,fontFamily:o.fontFamily||"Helvetica,Arial,sans-serif",
+  return{x:o.x,y:o.y,size:o.size,color:o.color,op:o.op,fontFamily:o.fontFamily||"Helvetica,Arial,sans-serif",textIndent:o.textIndent||0,lineHeight:o.lineHeight||1.2*o.size,
     fontFilePath:o.fontFilePath||"",fontWeight:o.fontWeight||"",fontStyle:o.fontStyle||"",bold:!!o.bold,italic:!!o.italic,
     textAlign:o.textAlign||"left",width:textBoxWidth(o)}
 }
@@ -5590,10 +5753,11 @@ function isNoOpEdit(o){
   if(o.t!=="edit"||o.text!==o.orig)return false;
   const index=Number((o.key||"").split(":")[1]),page=pageBySourceIndex(S.pages,o.p),item=page&&page.items[index];
   const original=o.initialAppearance||item&&{
-    x:item.x,y:item.y,size:item.s,color:"#000000",op:1,fontFamily:item.fontFamily||"Helvetica,Arial,sans-serif",
+    x:item.x,y:item.y,size:item.s,color:item.color||"#000000",op:1,fontFamily:item.fontFamily||"Helvetica,Arial,sans-serif",textIndent:item.textIndent||0,lineHeight:item.lineHeight||1.2*item.s,
     fontFilePath:"",fontWeight:"",fontStyle:"",bold:!!item.bold,italic:!!item.italic,textAlign:"left",width:item.w
   };
-  return !!original&&sameDocumentState(editAppearance(o),original)
+  const originalAppearance=original&&Object.assign({textIndent:0,lineHeight:1.2*original.size},original);
+  return !!originalAppearance&&sameDocumentState(editAppearance(o),originalAppearance)
 }
 const ptOf=(e,ol)=>{const r=ol.getBoundingClientRect();return[(e.clientX-r.left)/S.z,(e.clientY-r.top)/S.z]};
 function track(mv,up){const m=e=>mv(e),u=e=>{removeEventListener("pointermove",m);removeEventListener("pointerup",u);removeEventListener("pointercancel",u);up&&up(e)};addEventListener("pointermove",m);addEventListener("pointerup",u);addEventListener("pointercancel",u)}
@@ -5609,6 +5773,10 @@ function startEdit(o){
   const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);
   const end=()=>{el.removeEventListener("blur",end);el.contentEditable="false";
     const t=el.innerText.replace(/\n$/,"");o.text=t;
+    if(t!==o.orig){
+      const runs=collectEditablePdfTextRuns(el,o);
+      o.richRuns=runs.map(run=>run.str).join("")===t?runs:[{str:t,s:o.size,fontFamily:o.fontFamily,pdfFontFamily:o.pdfFontFamily||"",sourceFont:o.sourceFont||"",bold:o.bold,italic:o.italic,color:o.color}];
+    }
     if(isNoOpEdit(o)||(!t.trim()&&o.t==="text")){remove(o);ui()}
     else{refresh(o);commit()}getSelection().removeAllRanges()};
   el.addEventListener("blur",end);
@@ -5657,7 +5825,7 @@ function down(e,p){
     if(ob){const o=objOf(+ob.dataset.id);if(o&&(o.t==="edit"||o.t==="text")){e.preventDefault();startEdit(o)}return}
     if(tl){e.preventDefault();const it=P.items[+tl.dataset.k.split(":")[1]],height=it.maskHeight||it.height||it.s*1.2;
       const maskY=Number.isFinite(it.maskY)?it.maskY:it.y;
-      const o=add({p:pageKey,t:"edit",key:tl.dataset.k,x:it.x,y:it.y,w:it.w,ow:it.w,ox:it.x,oy:maskY,oh:height,size:it.s,ascent:it.ascent,textAlign:"left",text:it.str,orig:it.str,color:"#000000",fontFamily:it.fontFamily||"Helvetica,Arial,sans-serif",bold:!!it.bold,italic:!!it.italic,sourceFont:it.pdfFontName||it.fontName||"",op:1,sw:0});
+      const o=add({p:pageKey,t:"edit",key:tl.dataset.k,x:it.x,y:it.y,w:it.w,ow:it.maskWidth||it.w,ox:Number.isFinite(it.maskX)?it.maskX:it.x,oy:maskY,oh:height,size:it.s,ascent:it.ascent,textIndent:it.textIndent||0,lineHeight:it.lineHeight||1.2*it.s,textAlign:"left",text:it.str,orig:it.str,color:it.color||"#000000",fontFamily:it.fontFamily||"Helvetica,Arial,sans-serif",pdfFontFamily:it.pdfFontFamily||"",richRuns:it.runs?JSON.parse(JSON.stringify(it.runs)):null,bold:!!it.bold,italic:!!it.italic,sourceFont:it.pdfFontName||it.fontName||"",op:1,sw:0});
       o.initialAppearance=editAppearance(o);
       refresh(o);select(o.id);startEdit(o)}
     else select(null);
@@ -5726,7 +5894,7 @@ $("tools").addEventListener("click",e=>{
   if(b.dataset.t==="image"){S.pendingImage=null;openImageDialog();return}
   S.signing=false;setTool(b.dataset.t);
 });
-const HINTS={select:"Click an object to select it. Drag to move; its center snaps to the page's horizontal and vertical midlines. Drag the corner to resize, double-click text to edit.",edit:"Select rendered text one line at a time; set alignment and width in Properties. Replacements use a matching overlay. The original PDF text stream is not rewritten.",text:"Click anywhere on the page to place a text box. Set its alignment and width in Properties.",image:"Choose and add an image in the picker, then click a page to place it. Select it to change size, rotation, or opacity.",highlight:"Drag across text to highlight it.",draw:"Press and drag to draw freehand.",shape:"Choose a shape, then drag on the page to draw it. Squares and circles stay proportional.",rect:"Drag to draw a rectangle.",ellipse:"Drag to draw an ellipse.",redact:"Drag over private details. Exporting with redactions rasterizes every page so covered text cannot be selected."};
+const HINTS={select:"Click an object to select it. Drag to move; its center snaps to the page's horizontal and vertical midlines. Drag the corner to resize, double-click text to edit.",edit:"Select a rendered text line or paragraph; set alignment and width in Properties. Replacements use a matching overlay. The original PDF text stream is not rewritten.",text:"Click anywhere on the page to place a text box. Set its alignment and width in Properties.",image:"Choose and add an image in the picker, then click a page to place it. Select it to change size, rotation, or opacity.",highlight:"Drag across text to highlight it.",draw:"Press and drag to draw freehand.",shape:"Choose a shape, then drag on the page to draw it. Squares and circles stay proportional.",rect:"Drag to draw a rectangle.",ellipse:"Drag to draw an ellipse.",redact:"Drag over private details. Exporting with redactions rasterizes every page so covered text cannot be selected."};
 const NAMES={text:"Text box",edit:"Text edit",image:"Image",highlight:"Highlight",draw:"Drawing",shape:"Shape",rect:"Rectangle",ellipse:"Ellipse",redact:"Redaction"};
 function objectName(object){return object.t==="shape"?(SHAPES.find(shape=>shape.id===object.shape)||SHAPES[0]).name:NAMES[object.t]||"Object"}
 function ui(){
@@ -5840,7 +6008,19 @@ $("op").addEventListener("change",()=>{if(selObj())commit()});
 function applyProp(k,v,cm){
   if(isViewOnly())return;
   const o=selObj();
-  if(o){o[k]=v;if(o.t==="draw"||o.t==="shape"&&o.pts)bbox(o);refresh(o);if(cm)commit()}
+  if(o){
+    o[k]=v;
+    if(o.richRuns&&k==="listStyle")o.richRuns=null;
+    else if(o.richRuns&&["color","size","fontFamily","fontWeight","fontStyle","bold","italic"].includes(k)){
+      o.richRuns.forEach(run=>{
+        if(run.str==="\n")return;
+        if(k==="size")run.s=v;
+        else run[k]=v;
+        if(k==="fontFamily")run.pdfFontFamily="";
+      });
+    }
+    if(o.t==="draw"||o.t==="shape"&&o.pts)bbox(o);refresh(o);if(cm)commit()
+  }
   else S.cur[k]=v;
   if(!o&&(k==="size"||k==="sw"))S.cur[k]=v;
   ui();
@@ -6406,6 +6586,37 @@ addEventListener("resize",()=>{if(S.pages.length&&innerWidth<720)fit();positionP
 /* ---------- export ---------- */
 const clean=s=>String(s).replace(/₹/g,"Rs.").replace(/[^\x20-\x7E\xA0-\xFF]/g,"?");
 const hex=h=>{const n=parseInt(h.slice(1),16);return PDFLib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)};
+function paintPdfTextRuns(ctx,o,runs,pages){
+  const lines=[[]];
+  runs.forEach(run=>String(run.str||"").split("\n").forEach((text,index)=>{
+    if(index)lines.push([]);
+    if(text)lines[lines.length-1].push({run,text:clean(text)});
+  }));
+  const baseline=o.y+(o.ascent?o.ascent+.1:BASE)*o.size,width=textBoxWidth(o,pages),alignment=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
+  const setFont=run=>{
+    const usesPdfFont=usesPdfFontFace(run),size=run.s||run.size||o.size;
+    ctx.font=(run.fontStyle||(usesPdfFont?"normal":run.italic?"italic":"normal"))+" "+(run.fontWeight||(usesPdfFont?"normal":run.bold?"bold":"normal"))+" "+size+"px "+(run.fontFamily||o.fontFamily||"Helvetica,Arial,sans-serif");
+  };
+  lines.forEach((parts,index)=>{
+    if(!parts.length)return;
+    const measured=parts.map(part=>{setFont(part.run);return ctx.measureText(part.text).width});
+    const lineWidth=measured.reduce((sum,value)=>sum+value,0);
+    let x=o.x+(alignment==="center"?(width-lineWidth)/2:alignment==="right"?width-lineWidth:0)+(index===0?Number(o.textIndent)||0:0);
+    const y=baseline+index*(o.lineHeight||1.2*o.size);
+    ctx.textAlign="left";
+    parts.forEach((part,partIndex)=>{
+      const {run,text}=part,size=run.s||run.size||o.size;
+      setFont(run);ctx.fillStyle=run.color||o.color||"#000000";ctx.fillText(text,x,y);
+      if(o.underline||o.strike){
+        ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.lineWidth=Math.max(1,size*.06);
+        if(o.underline){ctx.moveTo(x,y+size*.18);ctx.lineTo(x+measured[partIndex],y+size*.18)}
+        if(o.strike){ctx.moveTo(x,y-size*.28);ctx.lineTo(x+measured[partIndex],y-size*.28)}
+        ctx.stroke();
+      }
+      x+=measured[partIndex];
+    });
+  });
+}
 async function paintRasterObject(ctx,o,pages=S.pages){
   ctx.save();ctx.globalAlpha=o.t==="redact"?1:(o.op===undefined?1:o.op);
   ctx.fillStyle=o.color||"#000000";ctx.strokeStyle=o.color||"#000000";ctx.lineWidth=o.sw||1;
@@ -6419,24 +6630,29 @@ async function paintRasterObject(ctx,o,pages=S.pages){
     ctx.fillStyle="#fff";ctx.fillRect(bounds.x-1,bounds.y-1,bounds.w+2,bounds.h+2);
   }
   if(o.t==="edit"||o.t==="text"){
-    ctx.font=(o.fontStyle|| (o.italic?"italic":"normal"))+" "+(o.fontWeight||(o.bold?"bold":"normal"))+" "+o.size+"px "+(o.fontFamily||"Helvetica, Arial, sans-serif");
     const baseline=o.y+(o.ascent?o.ascent+.1:BASE)*o.size;
     const alignment=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
     const width=textBoxWidth(o,pages);
     const anchor=o.x+(alignment==="center"?width/2:alignment==="right"?width:0);
     ctx.textAlign=alignment;
-    formatTextListLines(o,o.text).forEach((line,i)=>{
-      const y=baseline+i*1.2*o.size;
-      ctx.fillText(clean(line),anchor,y);
-      if(o.underline||o.strike){
-        const measured=ctx.measureText(clean(line)).width;
-        const lineX=alignment=== "center"?anchor-measured/2:alignment=== "right"?anchor-measured:anchor;
-        ctx.beginPath();ctx.lineWidth=Math.max(1,o.size*.06);
-        if(o.underline){ctx.moveTo(lineX,y+o.size*.18);ctx.lineTo(lineX+measured,y+o.size*.18)}
-        if(o.strike){ctx.moveTo(lineX,y-o.size*.28);ctx.lineTo(lineX+measured,y-o.size*.28)}
-        ctx.stroke();
-      }
-    });
+    if(o.t==="edit"&&o.richRuns&&o.richRuns.length)paintPdfTextRuns(ctx,o,o.richRuns,pages);
+    else{
+      const usesPdfFont=usesPdfFontFace(o);
+      ctx.font=(o.fontStyle|| (usesPdfFont?"normal":o.italic?"italic":"normal"))+" "+(o.fontWeight||(usesPdfFont?"normal":o.bold?"bold":"normal"))+" "+o.size+"px "+(o.fontFamily||"Helvetica, Arial, sans-serif");
+      formatTextListLines(o,o.text).forEach((line,i)=>{
+        const y=baseline+i*(o.lineHeight||1.2*o.size);
+        const lineAnchor=anchor+(i===0?Number(o.textIndent)||0:0);
+        ctx.fillText(clean(line),lineAnchor,y);
+        if(o.underline||o.strike){
+          const measured=ctx.measureText(clean(line)).width;
+          const lineX=alignment==="center"?lineAnchor-measured/2:alignment==="right"?lineAnchor-measured:lineAnchor;
+          ctx.beginPath();ctx.lineWidth=Math.max(1,o.size*.06);
+          if(o.underline){ctx.moveTo(lineX,y+o.size*.18);ctx.lineTo(lineX+measured,y+o.size*.18)}
+          if(o.strike){ctx.moveTo(lineX,y-o.size*.28);ctx.lineTo(lineX+measured,y-o.size*.28)}
+          ctx.stroke();
+        }
+      });
+    }
   }else if(o.t==="rect")ctx.strokeRect(o.x,o.y,o.w,o.h);
   else if(o.t==="ellipse"){ctx.beginPath();ctx.ellipse(o.x+o.w/2,o.y+o.h/2,Math.max(.5,o.w/2),Math.max(.5,o.h/2),0,0,Math.PI*2);ctx.stroke()}
   else if(o.t==="shape"){
@@ -6580,20 +6796,49 @@ async function exportPdf(doc=activeDocument){
         pg.drawRectangle({x:bounds.x-1,y:H-(bounds.y+bounds.h)-1,width:bounds.w+2,height:bounds.h+2,color:PDFLib.rgb(1,1,1)});
       }
       if(o.t==="text"||o.t==="edit"){
-        const font=await replacementFont(o);
         const alignment=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
         const width=textBoxWidth(o,doc.pages);
-        formatTextListLines(o,o.text).forEach((ln,i)=>{
-          const textWidth=font.widthOfTextAtSize(ln,o.size);
-          const x=o.x+(alignment==="center"?(width-textWidth)/2:alignment==="right"?width-textWidth:0);
-          const textY=H-(o.y+(o.ascent?o.ascent+.1:BASE)*o.size+i*1.2*o.size);
-          pg.drawText(ln,{x,y:textY,size:o.size,font,color:c,opacity:o.op});
-          if(o.underline||o.strike){
-            const thickness=Math.max(.5,o.size*.04);
-            if(o.underline)pg.drawLine({start:{x,y:textY-o.size*.12},end:{x:x+textWidth,y:textY-o.size*.12},thickness,color:c,opacity:o.op});
-            if(o.strike)pg.drawLine({start:{x,y:textY+o.size*.34},end:{x:x+textWidth,y:textY+o.size*.34},thickness,color:c,opacity:o.op});
+        if(o.t==="edit"&&o.richRuns&&o.richRuns.length){
+          const lines=[[]];
+          o.richRuns.forEach(run=>String(run.str||"").split("\n").forEach((text,index)=>{
+            if(index)lines.push([]);
+            if(text)lines[lines.length-1].push({run,text:clean(text)});
+          }));
+          for(let index=0;index<lines.length;index++){
+            const parts=lines[index];
+            if(!parts.length)continue;
+            const prepared=await Promise.all(parts.map(async part=>{
+              const font=await replacementFont(part.run),size=part.run.s||part.run.size||o.size;
+              return{run:part.run,text:part.text,font,size,width:font.widthOfTextAtSize(part.text,size)};
+            }));
+            const lineWidth=prepared.reduce((sum,part)=>sum+part.width,0);
+            let x=o.x+(alignment==="center"?(width-lineWidth)/2:alignment==="right"?width-lineWidth:0)+(index===0?Number(o.textIndent)||0:0);
+            const textY=H-(o.y+(o.ascent?o.ascent+.1:BASE)*o.size+index*(o.lineHeight||1.2*o.size));
+            prepared.forEach(part=>{
+              const runColor=/^#[0-9a-f]{6}$/i.test(part.run.color||"")?hex(part.run.color):c;
+              pg.drawText(part.text,{x,y:textY,size:part.size,font:part.font,color:runColor,opacity:o.op});
+              if(o.underline||o.strike){
+                const thickness=Math.max(.5,part.size*.04);
+                if(o.underline)pg.drawLine({start:{x,y:textY-part.size*.12},end:{x:x+part.width,y:textY-part.size*.12},thickness,color:runColor,opacity:o.op});
+                if(o.strike)pg.drawLine({start:{x,y:textY+part.size*.34},end:{x:x+part.width,y:textY+part.size*.34},thickness,color:runColor,opacity:o.op});
+              }
+              x+=part.width;
+            });
           }
-        });
+        }else{
+          const font=await replacementFont(o);
+          formatTextListLines(o,o.text).forEach((ln,i)=>{
+            const textWidth=font.widthOfTextAtSize(ln,o.size);
+            const x=o.x+(alignment==="center"?(width-textWidth)/2:alignment==="right"?width-textWidth:0)+(i===0?Number(o.textIndent)||0:0);
+            const textY=H-(o.y+(o.ascent?o.ascent+.1:BASE)*o.size+i*(o.lineHeight||1.2*o.size));
+            pg.drawText(ln,{x,y:textY,size:o.size,font,color:c,opacity:o.op});
+            if(o.underline||o.strike){
+              const thickness=Math.max(.5,o.size*.04);
+              if(o.underline)pg.drawLine({start:{x,y:textY-o.size*.12},end:{x:x+textWidth,y:textY-o.size*.12},thickness,color:c,opacity:o.op});
+              if(o.strike)pg.drawLine({start:{x,y:textY+o.size*.34},end:{x:x+textWidth,y:textY+o.size*.34},thickness,color:c,opacity:o.op});
+            }
+          });
+        }
       }
       else if(o.t==="rect")pg.drawRectangle({x:o.x,y:H-o.y-o.h,width:o.w,height:o.h,borderColor:c,borderWidth:o.sw,borderOpacity:o.op});
       else if(o.t==="ellipse")pg.drawEllipse({x:o.x+o.w/2,y:H-o.y-o.h/2,xScale:o.w/2,yScale:o.h/2,borderColor:c,borderWidth:o.sw,borderOpacity:o.op});

@@ -40,6 +40,12 @@
     "directories": {
       "output": "release"
     },
+    "extraResources": [
+      {
+        "from": "build/app-update.yml",
+        "to": "app-update.yml"
+      }
+    ],
     "files": [
       "electron/**/*",
       "PDF editorView.html",

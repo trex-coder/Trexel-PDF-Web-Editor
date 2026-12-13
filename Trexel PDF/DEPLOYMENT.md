@@ -11,6 +11,7 @@ Run these commands from this directory:
 npm ci
 npm run test:installer
 npm run build:win
+npm run build:portable
 npm run build:web-installer
 Compress-Archive -Path .\release\win-unpacked\* -DestinationPath .\release\win-unpacked.zip -Force
 ```
@@ -21,12 +22,15 @@ Outputs:
   used by the app's automatic updater.
 - `release/latest.yml`: metadata required by `electron-updater`.
 - `release/win-unpacked/`: app payload.
+- `release/win-unpacked/resources/app-update.yml`: GitHub updater configuration,
+  included for both NSIS and portable builds.
 - `release/win-unpacked.zip`: payload downloaded by the custom HTML web installer.
 - `release/web-installer/Trexel-PDF-Web-Installer.exe`: custom Electron installer
   that hosts `installer/installer.html`, downloads the latest public
   `win-unpacked.zip` (whether its contents are at ZIP root or inside a
   `win-unpacked/` folder), verifies GitHub's SHA-256 digest, extracts it, and
-  creates an uninstaller in the installed app directory.
+  repairs missing updater metadata from its bundled configuration before
+  validating the app, then creates an uninstaller in the installed app directory.
 
 The standalone web installer contains the Electron runtime needed to display the
 custom UI. The downloaded app archive does not contain the generated

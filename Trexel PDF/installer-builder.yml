@@ -8,6 +8,7 @@ files:
   - installer/**/*
   - '!installer/**/*.test.cjs'
   - build/trexel.ico
+  - build/app-update.yml
   - package.json
 extraMetadata:
   name: trexel-pdf-web-installer

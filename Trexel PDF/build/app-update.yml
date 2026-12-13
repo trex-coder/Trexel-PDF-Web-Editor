@@ -1,0 +1,5 @@
+owner: trex-coder
+repo: Trexel-PDF-Web-Editor
+provider: github
+releaseType: release
+updaterCacheDirName: trexel-pdf-electron-updater

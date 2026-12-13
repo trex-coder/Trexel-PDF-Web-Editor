@@ -152,6 +152,33 @@ async function validatePayloadFiles(payloadPath) {
   await Promise.all(requiredFiles.map(filePath => originalAccess(filePath)));
 }
 
+async function ensureAppUpdateConfig(payloadPath) {
+  const configPath = path.join(payloadPath, "resources", "app-update.yml");
+  let existingConfig;
+  try {
+    existingConfig = await fs.stat(configPath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+
+  if (existingConfig) {
+    if (!existingConfig.isFile() || existingConfig.size === 0) {
+      throw new Error("The downloaded application contains an invalid auto-update configuration.");
+    }
+    return;
+  }
+
+  const bundledConfigPath = path.join(__dirname, "..", "build", "app-update.yml");
+  let bundledConfig;
+  try {
+    bundledConfig = await fs.readFile(bundledConfigPath);
+  } catch (error) {
+    throw new Error("The installer could not load its auto-update configuration: " + error.message);
+  }
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, bundledConfig, { flag: "wx" });
+}
+
 async function ensureAppIsClosed() {
   const { stdout } = await execFileAsync("tasklist.exe", [
     "/FI", "IMAGENAME eq " + APP_EXE_NAME,
@@ -369,6 +396,7 @@ async function installLatestRelease(options) {
     await extractArchive(archivePath, stagingPath);
 
     const payloadPath = await resolvePayloadPath(stagingPath);
+    await ensureAppUpdateConfig(payloadPath);
     await validatePayloadFiles(payloadPath);
     await createUninstallerFiles(payloadPath);
 
@@ -507,6 +535,7 @@ if (require.main === module) {
 
 module.exports = {
   createUninstallerFiles,
+  ensureAppUpdateConfig,
   normalizeInstallPath,
   parseLatestRelease,
   resolvePayloadPath,
