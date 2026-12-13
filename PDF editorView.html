@@ -976,19 +976,64 @@ body.no-document .hd{display:none!important}
 @media (max-width:480px){.recent-choose{display:none}.recent-row{gap:7px;padding:9px}.recent-delete{padding:5px}}
 @media (prefers-reduced-motion:reduce){.start-screen *{transition:none!important}}
 @media (max-width:980px){.ws{--props-size:320px}}
-@media (max-width:720px){
-  .ws{--thumb-size:min(78vw,220px);--props-size:min(88vw,360px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body:not(.no-document) .stage{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--ac) 5%,var(--canvas)),var(--canvas) 64%)}
+body:not(.no-document) .pg{border-radius:5px;box-shadow:0 2px 5px rgba(1,4,9,.12),0 20px 48px -16px rgba(1,4,9,.28)}
+.mobile-sheet-heading,.mobile-sheet-scrim,.mobile-dock-actions{display:none}
+@media (max-width:899px){
+  .ws{--thumb-size:min(78vw,260px);--props-size:min(88vw,420px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   .ws>#thumbs,.ws>#stage,.ws>#properties{grid-column:1;grid-row:1}
-  .thumbs,.props{position:absolute;top:0;bottom:0;width:var(--thumb-size);z-index:11;box-shadow:0 4px 18px rgba(1,4,9,.2)}
-  .thumbs{left:0}
-  .props{right:0;width:var(--props-size);border-left:1px solid var(--bd);border-top:0}
-  .ai-panel{position:absolute;top:0;right:auto;bottom:0;left:0;z-index:20;width:min(var(--ai-width),calc(100vw - 24px));box-shadow:0 4px 18px rgba(1,4,9,.2)}
-  #toggle-thumbs{left:calc(min(var(--ai-width),calc(100vw - 24px)) + 4px);z-index:21}
-  #toggle-props{right:calc(var(--props-size) + 8px)}
-  .ws.left-hidden #toggle-thumbs{left:calc(min(var(--ai-width),calc(100vw - 24px)) + 4px)}
-  .ws.right-hidden #toggle-props{right:4px}
-  .fn,.nm small{display:none}
-  .stage{padding:16px 12px}
+  .ws.ai-right>#ai-panel,.ws.ai-bottom>#ai-panel{grid-column:1;grid-row:1}
+  .stage{padding:clamp(14px,3vw,24px) clamp(12px,3vw,24px) 96px;overscroll-behavior:contain}
+  .thumbs,.props{position:fixed;top:auto;right:0;bottom:0;left:0;z-index:51;width:min(640px,100vw);height:min(78dvh,720px);max-height:calc(100dvh - 16px);margin:0 auto;padding:12px 18px max(22px,env(safe-area-inset-bottom));overflow:hidden;border:1px solid color-mix(in srgb,var(--bd) 82%,transparent);border-bottom:0;border-radius:28px 28px 0 0;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 -16px 44px rgba(1,4,9,.25);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(calc(100% + 24px));transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s .32s}
+  .ws.mobile-pages-open #thumbs,.ws.mobile-style-open #properties{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0);transition-delay:0s}
+  .thumbs{border-right:1px solid color-mix(in srgb,var(--bd) 82%,transparent)}
+  .props{border-left:1px solid color-mix(in srgb,var(--bd) 82%,transparent)}
+  .ws.left-hidden .thumbs,.ws.right-hidden .props{opacity:0;visibility:hidden;pointer-events:none}
+  .ws.mobile-pages-open .thumbs,.ws.mobile-style-open .props{opacity:1;visibility:visible;pointer-events:auto}
+  .thumb-panel-header{flex:none;padding:12px 0;border-bottom:1px solid var(--bd);background:transparent}
+  .thumb-panel-heading strong{display:none}
+  .mobile-sheet-heading{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:22px 0 12px;border-bottom:1px solid var(--bd);font-size:17px;font-weight:650}
+  .mobile-sheet-heading::before{position:absolute;top:7px;left:50%;width:40px;height:5px;border-radius:999px;background:var(--bd);content:"";transform:translateX(-50%)}
+  .mobile-sheet-close{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid var(--bd);border-radius:14px;background:var(--sub);color:var(--mut);cursor:pointer}
+  .mobile-sheet-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  .thumb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));align-content:start;align-items:start;gap:12px;overflow:auto;padding:14px 0}
+  .thumb-list .th{width:100%;padding:7px;border-radius:12px}
+  .thumb-list .th canvas{border-radius:7px}
+  .props{gap:8px;overflow:auto}
+  .mobile-sheet-scrim{position:fixed;inset:0;z-index:49;display:block;background:rgba(1,4,9,.38);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s .2s}
+  .ws.mobile-pages-open .mobile-sheet-scrim,.ws.mobile-style-open .mobile-sheet-scrim,.ws.mobile-ai-open .mobile-sheet-scrim{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+  .panel-toggle{display:none}
+  .mobile-dock-actions{display:flex;align-items:center;gap:3px;flex:none}
+  .mobile-dock-action{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid transparent;border-radius:13px;background:transparent;color:rgba(255,255,255,.94);cursor:pointer}
+  .mobile-dock-action:hover,.mobile-dock-action[aria-pressed="true"]{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.13)}
+  .mobile-dock-action[aria-pressed="true"]{color:#8cc8ff}
+  .mobile-dock-action svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  body:not(.no-document) .floating-tools #tools{max-width:calc(100vw - 176px)}
+  body:not(.no-document) .floating-tools{bottom:max(12px,env(safe-area-inset-bottom));gap:5px;padding:6px;border-radius:22px}
+  body:not(.no-document) .floating-grip{width:25px}
+  body:not(.no-document) .floating-tools .tool{width:42px;min-width:42px;height:42px;border-radius:14px}
+  body:not(.no-document) .floating-tools .tool-indicator{width:42px;height:42px;border-radius:14px}
+  body:not(.no-document).mobile-overlay-open .floating-tools{opacity:0;visibility:hidden;pointer-events:none}
+  .ai-panel:not(.ai-floating){position:fixed;top:auto;right:0;bottom:0;left:0;z-index:56;width:min(640px,100vw);height:min(78dvh,720px);max-width:100vw;max-height:calc(100dvh - 16px);margin:0 auto;border:1px solid var(--bd);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:0 -16px 44px rgba(1,4,9,.28)}
+  .ai-panel:not(.ai-floating) .ai-panel-header{padding:14px 16px 10px}
+  .ai-panel:not(.ai-floating) .ai-panel-header::before{position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:999px;background:var(--bd);content:"";transform:translateX(-50%)}
+  .ai-panel.ai-floating{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+  #toggle-thumbs,#toggle-props{display:none}
+  .fn{display:flex;min-width:0;flex:1;padding:0;border:0}
+  .fn svg,.fn .badge,.nm small{display:none}
+  .fn b{max-width:100%;font-size:12px}
+  .hd{gap:8px;padding:8px 10px}
+  .hd .logo{gap:0}
+  .hd .nm{display:none}
+  .end{gap:4px}
+  .hd .icon-action,.hd #dl,.hd .theme-toggle{width:40px;min-width:40px;height:40px;padding:3px;justify-content:center}
+  .hd #dl .lb{display:none}
+  .tabs{min-height:36px;padding:2px 8px 0}
+  .dtab{min-height:30px;padding:4px 8px;border-radius:10px 10px 4px 4px}
+  .tb{height:56px;gap:5px;padding:5px 8px}
+  body:not(.no-document) .tb{height:56px;padding:5px 8px;box-shadow:0 5px 16px rgba(1,4,9,.06)}
+  body:not(.no-document) .tb .grp{gap:1px;padding:3px;border-radius:11px}
+  body:not(.no-document) .tb .tool{width:38px;min-width:38px;height:38px;border-radius:10px}
   .ai-panel-header{padding:5px 6px 5px 10px}
   .ai-feed{gap:12px;padding:10px}
   .ai-composer{padding:8px}
@@ -996,12 +1041,17 @@ body.no-document .hd{display:none!important}
   .ai-settings-header,.ai-settings-footer{padding:10px 12px}
 }
 @media (max-width:480px){
-  body:not(.no-document) .hd{gap:8px;padding:8px 10px}
-  body:not(.no-document) .end{gap:4px}
-  body:not(.no-document) .hd .icon-action,body:not(.no-document) .hd #dl{width:32px;height:32px;padding:3px;justify-content:center}
-  body:not(.no-document) .hd #dl .lb{display:none}
-  .account-trigger{max-width:142px;padding:3px 6px}
-  .account-label{max-width:72px}
+  .hd{gap:6px;padding:7px 8px}
+  .hd .icon-action,.hd #dl,.hd .theme-toggle{width:36px;min-width:36px;height:40px}
+  .fn b{max-width:8ch}
+  .account-trigger{width:36px;min-width:36px;max-width:36px;padding:3px;justify-content:center}
+  .account-label,.account-chevron{display:none}
+  .mobile-dock-action{width:36px;height:40px}
+  body:not(.no-document) .floating-tools #tools{max-width:calc(100vw - 160px)}
+  body:not(.no-document) .floating-tools .tool{width:38px;min-width:38px;height:40px}
+  body:not(.no-document) .floating-tools .tool-indicator{width:38px;height:40px}
+  .thumbs,.props{padding-right:14px;padding-left:14px}
+  .thumb-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 }
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:9999}
@@ -1180,6 +1230,7 @@ body.no-document .hd{display:none!important}
 </div>
 
 <main class="ws" id="workspace">
+  <div class="mobile-sheet-scrim" id="mobile-sheet-scrim" aria-hidden="true"></div>
   <aside class="ai-panel" id="ai-panel" aria-label="AI assistant" hidden>
     <header class="ai-panel-header">
       <span class="ai-panel-title">CHAT</span>
@@ -1239,6 +1290,10 @@ body.no-document .hd{display:none!important}
     <div class="ai-dock-zone bottom" data-dock="bottom">Dock bottom</div>
   </div>
   <aside class="side thumbs" id="thumbs" aria-label="Pages">
+    <div class="mobile-sheet-heading">
+      <span>Pages</span>
+      <button class="mobile-sheet-close" type="button" data-close-mobile-sheet aria-label="Close pages panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+    </div>
     <div class="thumb-panel-header">
       <div class="thumb-panel-heading"><strong>Pages</strong><span class="thumb-page-count" id="thumb-page-count">0 pages</span></div>
       <button class="page-rearrange-toggle" id="page-rearrange-toggle" type="button" aria-haspopup="dialog" aria-pressed="false" aria-expanded="false" aria-controls="page-rearrange-controls">
@@ -1266,6 +1321,10 @@ body.no-document .hd{display:none!important}
     </div>
   </section>
   <aside class="side props" id="properties" aria-label="Properties">
+    <div class="mobile-sheet-heading">
+      <span>Properties</span>
+      <button class="mobile-sheet-close" type="button" data-close-mobile-sheet aria-label="Close properties panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+    </div>
     <details class="pp doc-properties" id="document-properties">
       <summary>Document properties</summary>
       <div class="doc-fields">
@@ -1432,6 +1491,14 @@ body.no-document .hd{display:none!important}
     <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
   </button>
   <div class="grp" id="tools"></div>
+  <div class="mobile-dock-actions" aria-label="Panels">
+    <button class="mobile-dock-action" id="mobile-pages-trigger" type="button" aria-controls="thumbs" aria-expanded="false" aria-pressed="false" aria-label="Show pages" title="Pages">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12" height="15" rx="2"/><path d="M7 6h6M7 9h6M7 12h4"/></svg>
+    </button>
+    <button class="mobile-dock-action" id="mobile-style-trigger" type="button" aria-controls="properties" aria-expanded="false" aria-pressed="false" aria-label="Show properties" title="Properties">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h5M13 6h3M4 14h2M10 14h6"/><circle cx="11" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>
+    </button>
+  </div>
   <div class="shapes-menu" id="shapes-menu" role="menu" aria-label="Choose a shape" hidden></div>
 </div>
 
@@ -1824,30 +1891,79 @@ document.querySelectorAll(".tgl").forEach(b=>b.onclick=()=>{
 mq.addEventListener("change",sync);sync();
 const workspace=$("workspace");
 const panelState={left:true,right:true};
+let mobileSheet=null;
 try{
   const saved=JSON.parse(localStorage.getItem("pp-panels")||"null");
   if(saved&&typeof saved.left==="boolean")panelState.left=saved.left;
   if(saved&&typeof saved.right==="boolean")panelState.right=saved.right;
 }catch(e){}
 function updatePanelControls(){
+  const mobile=innerWidth<=899,leftOpen=mobile?mobileSheet==="pages":panelState.left,rightOpen=mobile?mobileSheet==="style":panelState.right;
   workspace.classList.toggle("left-hidden",!panelState.left);
   workspace.classList.toggle("right-hidden",!panelState.right);
+  workspace.classList.toggle("mobile-pages-open",mobile&&mobileSheet==="pages");
+  workspace.classList.toggle("mobile-style-open",mobile&&mobileSheet==="style");
+  document.body.classList.toggle("mobile-overlay-open",mobile&&Boolean(mobileSheet));
   const left=$("toggle-thumbs"),right=$("toggle-props");
-  left.setAttribute("aria-expanded",String(panelState.left));
-  left.setAttribute("aria-label",panelState.left?"Hide page thumbnails":"Show page thumbnails");
-  left.title=panelState.left?"Hide page thumbnails":"Show page thumbnails";
-  left.querySelector("path").setAttribute("d",panelState.left?"m10 3-5 5 5 5":"m6 3 5 5-5 5");
-  right.setAttribute("aria-expanded",String(panelState.right));
-  right.setAttribute("aria-label",panelState.right?"Hide properties panel":"Show properties panel");
-  right.title=panelState.right?"Hide properties panel":"Show properties panel";
-  right.querySelector("path").setAttribute("d",panelState.right?"m6 3 5 5-5 5":"m10 3-5 5 5 5");
+  left.setAttribute("aria-expanded",String(leftOpen));
+  left.setAttribute("aria-label",leftOpen?"Hide page thumbnails":"Show page thumbnails");
+  left.title=leftOpen?"Hide page thumbnails":"Show page thumbnails";
+  left.querySelector("path").setAttribute("d",leftOpen?"m10 3-5 5 5 5":"m6 3 5 5-5 5");
+  right.setAttribute("aria-expanded",String(rightOpen));
+  right.setAttribute("aria-label",rightOpen?"Hide properties panel":"Show properties panel");
+  right.title=rightOpen?"Hide properties panel":"Show properties panel";
+  right.querySelector("path").setAttribute("d",rightOpen?"m6 3 5 5-5 5":"m10 3-5 5 5 5");
+  $("mobile-pages-trigger").setAttribute("aria-expanded",String(mobile&&mobileSheet==="pages"));
+  $("mobile-pages-trigger").setAttribute("aria-pressed",String(mobile&&mobileSheet==="pages"));
+  $("mobile-pages-trigger").setAttribute("aria-label",mobileSheet==="pages"?"Hide pages":"Show pages");
+  $("mobile-style-trigger").setAttribute("aria-expanded",String(mobile&&mobileSheet==="style"));
+  $("mobile-style-trigger").setAttribute("aria-pressed",String(mobile&&mobileSheet==="style"));
+  $("mobile-style-trigger").setAttribute("aria-label",mobileSheet==="style"?"Hide properties":"Show properties");
+}
+function setMobileSheet(sheet,focusPanel=false){
+  const previous=mobileSheet;
+  mobileSheet=sheet;
+  updatePanelControls();
+  if(focusPanel&&mobileSheet){
+    $(mobileSheet==="pages"?"thumbs":"properties").querySelector("[data-close-mobile-sheet]").focus();
+  }else if(previous&&!mobileSheet){
+    const mobileTrigger=previous==="pages"?"mobile-pages-trigger":"mobile-style-trigger";
+    const desktopTrigger=previous==="pages"?"toggle-thumbs":"toggle-props";
+    $(innerWidth<=899?mobileTrigger:desktopTrigger).focus();
+  }
 }
 function savePanelState(){
   try{localStorage.setItem("pp-panels",JSON.stringify(panelState))}catch(e){}
   updatePanelControls();
 }
-$("toggle-thumbs").onclick=()=>{if(innerWidth<=720&&aiPanelOpen)closeAiPanel();panelState.left=!panelState.left;savePanelState()};
-$("toggle-props").onclick=()=>{panelState.right=!panelState.right;savePanelState()};
+$("toggle-thumbs").onclick=()=>{
+  if(innerWidth<=899){
+    if(aiPanelOpen)closeAiPanel();
+    setMobileSheet(mobileSheet==="pages"?null:"pages",mobileSheet!=="pages");
+    return;
+  }
+  panelState.left=!panelState.left;savePanelState();
+};
+$("toggle-props").onclick=()=>{
+  if(innerWidth<=899){
+    if(aiPanelOpen)closeAiPanel();
+    setMobileSheet(mobileSheet==="style"?null:"style",mobileSheet!=="style");
+    return;
+  }
+  panelState.right=!panelState.right;savePanelState();
+};
+$("mobile-pages-trigger").addEventListener("click",()=>$("toggle-thumbs").click());
+$("mobile-style-trigger").addEventListener("click",()=>$("toggle-props").click());
+$("mobile-sheet-scrim").addEventListener("click",()=>{
+  if(mobileSheet)setMobileSheet(null);
+  else if(innerWidth<=899&&aiPanelOpen)closeAiPanel();
+});
+document.querySelectorAll("[data-close-mobile-sheet]").forEach(button=>button.addEventListener("click",()=>setMobileSheet(null)));
+window.addEventListener("resize",()=>{
+  if(innerWidth>899&&mobileSheet)setMobileSheet(null);
+  else updatePanelControls();
+  if(typeof aiPanelOpen==="boolean")syncAiPanelLayout();
+});
 updatePanelControls();
 let panelToggleHideTimer;
 function panelToggleIsHoveredOrFocused(){
@@ -4523,7 +4639,7 @@ $("page-border-color").addEventListener("input",()=>{
   PAGE_VIEW.borderColor=$("page-border-color").value;applyPageView();
 });
 syncPageViewControls();applyPageView();applyEyeCare();syncEyeCareControls();
-function goPage(i){i=Math.max(0,Math.min(S.pages.length-1,i));S.pg=i;curPage(i);S.pages[i].pg.scrollIntoView({block:"start",behavior:"smooth"})}
+function goPage(i){i=Math.max(0,Math.min(S.pages.length-1,i));S.pg=i;curPage(i);S.pages[i].pg.scrollIntoView({block:"start",behavior:"smooth"});if(innerWidth<=899&&mobileSheet==="pages")setMobileSheet(null)}
 function curPage(i){S.pg=i;$("pin").value=i+1;S.pages.forEach((P,j)=>P.th.setAttribute("aria-current",j===i));syncPageRearrangeControls()}
 $("pp").onclick=()=>goPage(S.pg-1);$("pn").onclick=()=>goPage(S.pg+1);
 $("pin").onchange=e=>goPage((+e.target.value||1)-1);
@@ -6481,6 +6597,8 @@ const AI_SUGGESTIONS={
 let aiHadDocument=false,aiBusy=false,aiDraftText="",aiDraftDocument=null,aiDraftTarget=null,aiDraftTargetText="",aiDraftFormatting=null,aiDraftCanCreatePdf=false,aiConversation=[],aiTranscript=[],aiHistory=[],aiSettingsSnapshot=null,aiPanelOpen=false,aiPanelUndocked=false,aiDockMode="left",aiPanelWidth=320,aiPanelHeight=220,aiResizeStartX=0,aiResizeStartY=0,aiResizeStartWidth=320,aiResizeStartHeight=220,aiFloatDrag=null,aiPanelResizeObserver=null,aiThinkingNode=null,aiThinkingTimer=null,aiThinkingIndex=0,aiLastFailedRequest=null,aiAutoModelCache=null;
 function syncAiPanelLayout(){
   const workspace=$("workspace"),toggle=$("ai-open"),open=aiPanelOpen,panel=$("ai-panel");
+  workspace.classList.toggle("mobile-ai-open",innerWidth<=899&&open&&!aiPanelUndocked);
+  document.body.classList.toggle("mobile-overlay-open",innerWidth<=899&&(Boolean(mobileSheet)||open&&!aiPanelUndocked));
   const maximum=Math.max(260,Math.min(640,innerWidth*.45));
   aiPanelWidth=Math.round(Math.max(260,Math.min(maximum,aiPanelWidth)));
   aiPanelHeight=Math.round(Math.max(160,Math.min(360,aiPanelHeight)));
@@ -7058,6 +7176,7 @@ async function requestAiText(provider,model,key,mode,system,messages){
   }finally{clearTimeout(timer)}
 }
 function openAiPanel(){
+  if(innerWidth<=899&&mobileSheet)setMobileSheet(null);
   aiPanelOpen=true;syncAiPanelLayout();
   $("ai-messages").scrollTop=$("ai-messages").scrollHeight;$("ai-prompt").focus();
 }
