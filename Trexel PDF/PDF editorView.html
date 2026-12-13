@@ -5566,7 +5566,7 @@ function formatTextListLines(o,text){
     return marker+(marker?" ":"")+line;
   });
 }
-function appendPdfTextRuns(element,runs){
+function appendPdfTextRuns(element,runs,fallback={}){
   runs.forEach(run=>{
     String(run.str||"").split("\n").forEach((text,index)=>{
       if(index)element.append(document.createElement("br"));
@@ -5577,6 +5577,10 @@ function appendPdfTextRuns(element,runs){
       span.style.fontWeight=run.fontWeight||(usesPdfFont?"normal":run.bold?"bold":"normal");
       span.style.fontStyle=run.fontStyle||(usesPdfFont?"normal":run.italic?"italic":"normal");
       span.style.color=run.color||element.style.color||"#000000";
+      span.style.textDecoration=[
+        run.underline===undefined?(fallback.underline?"underline":""):(run.underline?"underline":""),
+        run.strike===undefined?(fallback.strike?"line-through":""):(run.strike?"line-through":"")
+      ].filter(Boolean).join(" ")||"none";
       if(usesPdfFont){
         span.dataset.pdfFontFamily=run.pdfFontFamily;
         span.dataset.pdfBold=String(!!run.bold);span.dataset.pdfItalic=String(!!run.italic);
@@ -5596,12 +5600,12 @@ function collectEditablePdfTextRuns(element,fallback){
   const append=(text,node)=>{
     if(!text)return;
     const target=node&&node.nodeType===Node.ELEMENT_NODE?node:element,style=getComputedStyle(target);
-    const fontFace=target.closest("[data-pdf-font-family]"),run={
+    const fontFace=target.closest("[data-pdf-font-family]"),boldFace=target.closest("[data-pdf-bold]"),italicFace=target.closest("[data-pdf-italic]"),run={
       str:text,fontFamily:style.fontFamily||fallback.fontFamily,pdfFontFamily:fontFace&&fontFace.dataset.pdfFontFamily||"",
       sourceFont:fontFace&&fontFace.dataset.pdfSourceFont||"",
       s:parseFloat(style.fontSize)||fallback.size,
-      bold:fontFace?fontFace.dataset.pdfBold==="true":style.fontWeight==="bold"||parseInt(style.fontWeight,10)>=600,
-      italic:fontFace?fontFace.dataset.pdfItalic==="true":/italic|oblique/i.test(style.fontStyle),
+      bold:boldFace?boldFace.dataset.pdfBold==="true":fontFace?fontFace.dataset.pdfBold==="true":style.fontWeight==="bold"||parseInt(style.fontWeight,10)>=600,
+      italic:italicFace?italicFace.dataset.pdfItalic==="true":fontFace?fontFace.dataset.pdfItalic==="true":/italic|oblique/i.test(style.fontStyle),
       color:cssTextColor(style.color,fallback.color||"#000000")
     };
     const previous=runs[runs.length-1];
@@ -5635,7 +5639,7 @@ function mk(o){
     d.style.textDecoration=o.underline&&o.strike?"underline line-through":o.underline?"underline":o.strike?"line-through":"none";
     d.style.width=textBoxWidth(o)+"px";
     d.style.textAlign=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
-    if(o.t==="edit"&&o.richRuns&&o.richRuns.length&&(!o.listStyle||o.listStyle==="none"))appendPdfTextRuns(d,o.richRuns);
+    if(o.richRuns&&o.richRuns.length&&(!o.listStyle||o.listStyle==="none")){d.style.textDecoration="none";appendPdfTextRuns(d,o.richRuns,o)}
     else d.textContent=formatTextListLines(o,o.text).join("\n");
   }
   else{
@@ -5757,7 +5761,8 @@ function isNoOpEdit(o){
     fontFilePath:"",fontWeight:"",fontStyle:"",bold:!!item.bold,italic:!!item.italic,textAlign:"left",width:item.w
   };
   const originalAppearance=original&&Object.assign({textIndent:0,lineHeight:1.2*original.size},original);
-  return !!originalAppearance&&sameDocumentState(editAppearance(o),originalAppearance)
+  const runsUnchanged=!Object.prototype.hasOwnProperty.call(o,"initialRichRuns")||sameDocumentState(o.richRuns||null,o.initialRichRuns);
+  return !!originalAppearance&&sameDocumentState(editAppearance(o),originalAppearance)&&runsUnchanged
 }
 const ptOf=(e,ol)=>{const r=ol.getBoundingClientRect();return[(e.clientX-r.left)/S.z,(e.clientY-r.top)/S.z]};
 function track(mv,up){const m=e=>mv(e),u=e=>{removeEventListener("pointermove",m);removeEventListener("pointerup",u);removeEventListener("pointercancel",u);up&&up(e)};addEventListener("pointermove",m);addEventListener("pointerup",u);addEventListener("pointercancel",u)}
@@ -5766,20 +5771,185 @@ function setSnapGuides(P,vertical,horizontal){
   P.snapH.style.display=horizontal?"block":"none";
 }
 
+let activeTextEditor=null,pendingTextStyle=null;
+function currentEditorSelection(element){
+  const selection=getSelection();
+  if(!selection||!selection.rangeCount)return null;
+  const range=selection.getRangeAt(0);
+  return element.contains(range.startContainer)&&element.contains(range.endContainer)?range.cloneRange():null;
+}
+function isTextStyleControl(target){
+  const element=target instanceof Element?target:target&&target.parentElement;
+  return !!(element&&element.closest("#col,#sws,#text-format-bold,#text-format-italic"));
+}
+function beginTextStyleInteraction(session){
+  session=session||activeTextEditor;
+  if(!session||session.finished||!session.element.isConnected)return null;
+  const range=currentEditorSelection(session.element)||session.range;
+  pendingTextStyle={session,range:range&&range.cloneRange(),changed:false,lastProperty:null,lastValue:null,commitLabel:"Text style changed"};
+  return pendingTextStyle;
+}
+function selectedTextElement(range,element){
+  let node=range.startContainer;
+  if(node.nodeType===Node.ELEMENT_NODE){
+    node=node.childNodes[range.startOffset]||node.lastChild;
+    while(node&&node.nodeType===Node.ELEMENT_NODE&&node.firstChild)node=node.firstChild;
+  }
+  if(node&&node.nodeType!==Node.ELEMENT_NODE)node=node.parentElement;
+  return node&&element.contains(node)?node:null;
+}
+function selectedTextStyle(property,interaction=pendingTextStyle){
+  const range=interaction&&interaction.range,element=interaction&&interaction.session.element;
+  if(!range||range.collapsed||!element||!element.contains(range.startContainer)||!element.contains(range.endContainer))return null;
+  const node=selectedTextElement(range,element);
+  if(!node||!element.contains(node))return null;
+  const fontFace=node.closest("[data-pdf-font-family]"),style=getComputedStyle(node);
+  const boldFace=node.closest("[data-pdf-bold]"),italicFace=node.closest("[data-pdf-italic]");
+  if(property==="bold")return boldFace?boldFace.dataset.pdfBold==="true":fontFace?fontFace.dataset.pdfBold==="true":style.fontWeight==="bold"||parseInt(style.fontWeight,10)>=600;
+  if(property==="italic")return italicFace?italicFace.dataset.pdfItalic==="true":fontFace?fontFace.dataset.pdfItalic==="true":/italic|oblique/i.test(style.fontStyle);
+  return null;
+}
+function isolatePdfTextStyleSpan(span){
+  const fontFace=span.parentElement&&span.parentElement.closest("[data-pdf-font-family]");
+  if(!fontFace||span.parentElement!==fontFace)return;
+  const parent=fontFace.parentNode,before=fontFace.cloneNode(false),after=fontFace.cloneNode(false);
+  let afterSelection=false;
+  while(fontFace.firstChild){
+    const child=fontFace.firstChild;
+    fontFace.removeChild(child);
+    if(child===span){afterSelection=true;continue}
+    (afterSelection?after:before).append(child);
+  }
+  const replacements=[];
+  if(before.childNodes.length)replacements.push(before);
+  replacements.push(span);
+  if(after.childNodes.length)replacements.push(after);
+  parent.replaceChild(replacements[0],fontFace);
+  let anchor=replacements[0];
+  replacements.slice(1).forEach(replacement=>{parent.insertBefore(replacement,anchor.nextSibling);anchor=replacement});
+}
+document.addEventListener("selectionchange",()=>{
+  if(!activeTextEditor||activeTextEditor.finished)return;
+  const range=currentEditorSelection(activeTextEditor.element);
+  if(range)activeTextEditor.range=range;
+});
+document.addEventListener("pointerdown",event=>{
+  if(isTextStyleControl(event.target)){beginTextStyleInteraction();return}
+  if(pendingTextStyle){
+    const session=pendingTextStyle.session;
+    pendingTextStyle=null;
+    if(activeTextEditor===session)session.finish();
+  }
+},true);
+function syncTextStyleControls(property,value){
+  if(property==="color"){
+    if(/^#[0-9a-f]{6}$/i.test(value||""))$("col").value=value;
+    $("sws").querySelectorAll(".sw").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.c===value)));
+  }else if(property==="bold"||property==="italic"){
+    $("text-format-"+property).setAttribute("aria-pressed",String(value));
+  }
+}
+function applyActiveTextStyle(property,value){
+  if(!pendingTextStyle&&activeTextEditor)beginTextStyleInteraction();
+  const interaction=pendingTextStyle,session=interaction&&interaction.session;
+  const o=session&&objOf(session.id),el=session&&session.element;
+  if(!o||o!==session.object||!el.isConnected||!el.isContentEditable)return false;
+  const cssProperty=property==="bold"?"fontWeight":property==="italic"?"fontStyle":property;
+  const cssPropertyName=cssProperty.replace(/[A-Z]/g,character=>"-"+character.toLowerCase());
+  const cssValue=property==="bold"?(value?"700":"400"):property==="italic"?(value?"italic":"normal"):value;
+  if(o.t==="edit"&&!Object.prototype.hasOwnProperty.call(o,"initialRichRuns"))o.initialRichRuns=collectEditablePdfTextRuns(el,o);
+  o.text=el.innerText.replace(/\n$/,"");
+  const range=interaction.range;
+  if(range&&!range.collapsed&&el.contains(range.startContainer)&&el.contains(range.endContainer)&&range.toString()){
+    const selectedElement=selectedTextElement(range,el),fontFace=selectedElement&&selectedElement.closest("[data-pdf-font-family]");
+    const fragment=range.extractContents();
+    fragment.querySelectorAll("*").forEach(element=>{
+      element.style.removeProperty(cssPropertyName);
+      if(property==="bold"&&element.hasAttribute("data-pdf-bold"))element.dataset.pdfBold=String(!!value);
+      if(property==="italic"&&element.hasAttribute("data-pdf-italic"))element.dataset.pdfItalic=String(!!value);
+    });
+    const span=document.createElement("span");span.style[cssProperty]=cssValue;span.append(fragment);
+    if(fontFace){
+      const fontStyle=getComputedStyle(fontFace);
+      span.dataset.pdfFontFamily=fontFace.dataset.pdfFontFamily;
+      span.dataset.pdfSourceFont=fontFace.dataset.pdfSourceFont||"";
+      span.dataset.pdfBold=String(property==="bold"?!!value:fontFace.dataset.pdfBold==="true");
+      span.dataset.pdfItalic=String(property==="italic"?!!value:fontFace.dataset.pdfItalic==="true");
+      span.style.fontFamily=fontStyle.fontFamily;span.style.fontSize=fontStyle.fontSize;
+      if(property!=="color")span.style.color=fontStyle.color;
+      span.style.fontWeight=span.dataset.pdfBold==="true"?"700":"400";
+      span.style.fontStyle=span.dataset.pdfItalic==="true"?"italic":"normal";
+    }
+    range.insertNode(span);
+    isolatePdfTextStyleSpan(span);
+    el.querySelectorAll("span").forEach(element=>{if(!element.textContent&&!element.querySelector("br"))element.remove()});
+    const selectedRange=document.createRange();selectedRange.selectNodeContents(span);
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(selectedRange);
+    interaction.range=selectedRange.cloneRange();
+  }else{
+    if(property==="color")o.color=value;
+    else if(property==="bold"){o.bold=!!value;o.fontWeight=cssValue}
+    else if(property==="italic"){o.italic=!!value;o.fontStyle=cssValue}
+    el.style[cssProperty]=cssValue;
+    el.querySelectorAll("*").forEach(element=>{
+      element.style.removeProperty(cssPropertyName);
+      if(property==="bold"&&element.hasAttribute("data-pdf-bold"))element.dataset.pdfBold=String(!!value);
+      if(property==="italic"&&element.hasAttribute("data-pdf-italic"))element.dataset.pdfItalic=String(!!value);
+    });
+    interaction.range=currentEditorSelection(el)||interaction.range;
+  }
+  o.richRuns=collectEditablePdfTextRuns(el,o);
+  interaction.changed=true;interaction.lastProperty=property;interaction.lastValue=value;
+  syncTextStyleControls(property,value);
+  return true;
+}
+function finishTextStyleInteraction(property,value,commitLabel){
+  const interaction=pendingTextStyle;
+  if(!interaction)return false;
+  if(property&&(interaction.lastProperty!==property||interaction.lastValue!==value))applyActiveTextStyle(property,value);
+  pendingTextStyle=null;
+  if(commitLabel)interaction.commitLabel=commitLabel;
+  if(interaction.changed)commit(interaction.commitLabel);
+  const session=interaction.session,range=interaction.range;
+  if(activeTextEditor===session&&!session.finished&&session.element.isConnected&&session.element.isContentEditable){
+    session.element.focus();
+    if(range&&session.element.contains(range.startContainer)&&session.element.contains(range.endContainer)){
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+      session.range=range.cloneRange();
+    }
+    const bold=selectedTextStyle("bold",{session,range});
+    const italic=selectedTextStyle("italic",{session,range});
+    if(bold!==null)$("text-format-bold").setAttribute("aria-pressed",String(bold));
+    if(italic!==null)$("text-format-italic").setAttribute("aria-pressed",String(italic));
+  }
+  if(property)syncTextStyleControls(property,value);
+  return true;
+}
 function startEdit(o){
   if(isViewOnly())return;
   select(o.id);const P=pageBySourceIndex(S.pages,o.p),el=P&&P.ol.querySelector('.ob[data-id="'+o.id+'"]');if(!el)return;
   el.contentEditable="true";el.focus();
   const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);
-  const end=()=>{el.removeEventListener("blur",end);el.contentEditable="false";
+  const session={id:o.id,object:o,element:el,range:r.cloneRange(),finished:false,finish:null};
+  const end=()=>{if(session.finished)return;session.finished=true;if(activeTextEditor===session)activeTextEditor=null;
+    if(pendingTextStyle&&pendingTextStyle.session===session)pendingTextStyle=null;
+    el.removeEventListener("blur",onBlur);el.contentEditable="false";
     const t=el.innerText.replace(/\n$/,"");o.text=t;
     if(t!==o.orig){
       const runs=collectEditablePdfTextRuns(el,o);
       o.richRuns=runs.map(run=>run.str).join("")===t?runs:[{str:t,s:o.size,fontFamily:o.fontFamily,pdfFontFamily:o.pdfFontFamily||"",sourceFont:o.sourceFont||"",bold:o.bold,italic:o.italic,color:o.color}];
     }
-    if(isNoOpEdit(o)||(!t.trim()&&o.t==="text")){remove(o);ui()}
+    const noOp=isNoOpEdit(o);delete o.initialRichRuns;
+    if(noOp||(!t.trim()&&o.t==="text")){remove(o);ui()}
     else{refresh(o);commit()}getSelection().removeAllRanges()};
-  el.addEventListener("blur",end);
+  session.finish=end;
+  const onBlur=event=>{
+    if(pendingTextStyle&&pendingTextStyle.session===session)return;
+    if(isTextStyleControl(event.relatedTarget)){beginTextStyleInteraction(session);return}
+    end();
+  };
+  activeTextEditor=session;
+  el.addEventListener("blur",onBlur);
   el.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();el.blur()}e.stopPropagation()});
 }
 
@@ -5949,21 +6119,44 @@ function ui(){
   renderDocumentProperties();
   saveActiveDocument();
 }
-$("sws").addEventListener("click",e=>{const b=e.target.closest(".sw");if(b)applyProp("color",b.dataset.c,true)});
-$("col").addEventListener("input",e=>applyProp("color",e.target.value,false));
-$("col").addEventListener("change",()=>{if(selObj())commit()});
+$("sws").addEventListener("click",e=>{
+  const b=e.target.closest(".sw");if(!b)return;
+  if(activeTextEditor&&applyActiveTextStyle("color",b.dataset.c))finishTextStyleInteraction("color",b.dataset.c,"Text color changed");
+  else applyProp("color",b.dataset.c,true);
+});
+$("col").addEventListener("input",e=>{
+  if(activeTextEditor&&applyActiveTextStyle("color",e.target.value))return;
+  applyProp("color",e.target.value,false);
+});
+$("col").addEventListener("change",()=>{
+  if(pendingTextStyle){finishTextStyleInteraction("color",$("col").value,"Text color changed");return}
+  if(selObj())commit();
+});
 $("sz").addEventListener("input",e=>{const o=selObj(),v=+e.target.value,sw=$("szl").textContent==="Line width";applyProp(sw?"sw":"size",v,false)});
 $("sz").addEventListener("change",()=>{if(selObj())commit()});
 function toggleTextFormat(property,value,commitLabel){
   if(isViewOnly())return;
+  if(activeTextEditor&&applyActiveTextStyle(property,value)){
+    finishTextStyleInteraction(property,value,commitLabel);return;
+  }
   const o=selObj();
   if(property=== "bold"){applyProp("fontWeight",value?"700":"400",false);if(o)o.bold=value}
   else if(property=== "italic"){applyProp("fontStyle",value?"italic":"normal",false);if(o)o.italic=value}
   else applyProp(property,value,false);
   if(o)commit(commitLabel);else ui();
 }
-$("text-format-bold").addEventListener("click",()=>{const o=selObj();const source=o||S.cur;const active=!!(source.bold||Number(source.fontWeight)>=600);toggleTextFormat("bold",!active,"Text bold changed")});
-$("text-format-italic").addEventListener("click",()=>{const o=selObj();const source=o||S.cur;const active=!!(source.italic||/italic|oblique/i.test(source.fontStyle||""));toggleTextFormat("italic",!active,"Text italics changed")});
+$("text-format-bold").addEventListener("click",()=>{
+  const o=selObj(),source=o||S.cur;
+  const selected=activeTextEditor?selectedTextStyle("bold"):null;
+  const active=selected===null?!!(source.bold||Number(source.fontWeight)>=600):selected;
+  toggleTextFormat("bold",!active,"Text bold changed");
+});
+$("text-format-italic").addEventListener("click",()=>{
+  const o=selObj(),source=o||S.cur;
+  const selected=activeTextEditor?selectedTextStyle("italic"):null;
+  const active=selected===null?!!(source.italic||/italic|oblique/i.test(source.fontStyle||"")):selected;
+  toggleTextFormat("italic",!active,"Text italics changed");
+});
 $("text-format-underline").addEventListener("click",()=>{const o=selObj();const source=o||S.cur;toggleTextFormat("underline",!source.underline,"Text underline changed")});
 $("text-format-strike").addEventListener("click",()=>{const o=selObj();const source=o||S.cur;toggleTextFormat("strike",!source.strike,"Text strikethrough changed")});
 function closeTextListPicker(returnFocus){
@@ -6635,7 +6828,7 @@ async function paintRasterObject(ctx,o,pages=S.pages){
     const width=textBoxWidth(o,pages);
     const anchor=o.x+(alignment==="center"?width/2:alignment==="right"?width:0);
     ctx.textAlign=alignment;
-    if(o.t==="edit"&&o.richRuns&&o.richRuns.length)paintPdfTextRuns(ctx,o,o.richRuns,pages);
+    if((o.t==="edit"||o.t==="text")&&o.richRuns&&o.richRuns.length)paintPdfTextRuns(ctx,o,o.richRuns,pages);
     else{
       const usesPdfFont=usesPdfFontFace(o);
       ctx.font=(o.fontStyle|| (usesPdfFont?"normal":o.italic?"italic":"normal"))+" "+(o.fontWeight||(usesPdfFont?"normal":o.bold?"bold":"normal"))+" "+o.size+"px "+(o.fontFamily||"Helvetica, Arial, sans-serif");
@@ -6798,7 +6991,7 @@ async function exportPdf(doc=activeDocument){
       if(o.t==="text"||o.t==="edit"){
         const alignment=o.textAlign==="center"||o.textAlign==="right"?o.textAlign:"left";
         const width=textBoxWidth(o,doc.pages);
-        if(o.t==="edit"&&o.richRuns&&o.richRuns.length){
+        if(o.richRuns&&o.richRuns.length&&(!o.listStyle||o.listStyle==="none")){
           const lines=[[]];
           o.richRuns.forEach(run=>String(run.str||"").split("\n").forEach((text,index)=>{
             if(index)lines.push([]);
