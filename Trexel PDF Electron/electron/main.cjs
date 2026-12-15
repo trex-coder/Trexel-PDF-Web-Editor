@@ -1,11 +1,13 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
+const { loadPluginInventory } = require("./plugin-manager.cjs");
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const applicationPackage = require("../package.json");
 
 const editorPath = path.resolve(__dirname, "..", "PDF editorView.html");
+const EDITOR_SERVER_PORT = 41739;
 const MAX_RECENT_PDFS = 30;
 let firebaseAuthDomain = "";
 let editorServer = null;
@@ -33,6 +35,19 @@ p{margin:12px 0 0;color:#cbd5e1;font-size:15px;font-weight:300;letter-spacing:.0
 
 app.setName("Trexel PDF");
 Menu.setApplicationMenu(null);
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const window = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed());
+    if (!window) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
+}
 
 function createStartupSplash() {
   startupSplashStartedAt = Date.now();
@@ -107,10 +122,10 @@ async function startEditorServer() {
   await new Promise((resolve, reject) => {
     const onError = error => reject(error);
     server.once("error", onError);
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(EDITOR_SERVER_PORT, "127.0.0.1", () => {
       server.removeListener("error", onError);
       editorServer = server;
-      editorUrl = "http://localhost:" + server.address().port + "/";
+      editorUrl = "http://localhost:" + EDITOR_SERVER_PORT + "/";
       resolve();
     });
   });
@@ -275,6 +290,23 @@ ipcMain.handle("trexel:get-firebase-config", async () => {
   }
   firebaseAuthDomain = firebaseConfig.authDomain;
   return { firebaseConfig: { ...firebaseConfig } };
+});
+
+ipcMain.handle("trexel:get-plugin-inventory", async () => {
+  const appPlugins = path.join(app.getAppPath(), "plugins");
+  return loadPluginInventory({
+    systemDirectory: path.join(appPlugins, "system"),
+    languageDirectory: path.join(appPlugins, "languages"),
+    customDirectory: path.join(app.getPath("userData"), "plugins")
+  });
+});
+
+ipcMain.handle("trexel:open-plugin-directory", async () => {
+  const directory = path.join(app.getPath("userData"), "plugins");
+  await fs.mkdir(directory, { recursive: true });
+  const error = await shell.openPath(directory);
+  if (error) throw new Error("Could not open the custom plugin folder: " + error);
+  return true;
 });
 
 ipcMain.handle("trexel:save-pdf-as", async (event, payload) => {
@@ -462,6 +494,7 @@ function configureAutoUpdates() {
 }
 
 app.whenReady().then(async () => {
+  if (!hasSingleInstanceLock) return;
   await createWindow();
   configureAutoUpdates();
 });
@@ -470,7 +503,7 @@ app.on("before-quit", () => {
 });
 
 app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (hasSingleInstanceLock && BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
 app.on("window-all-closed", () => {

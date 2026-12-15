@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld("trexelWindowControls", {
   listRecentPdfs: () => ipcRenderer.invoke("trexel:list-recent-pdfs"),
   openRecentPdf: filePath => ipcRenderer.invoke("trexel:open-recent-pdf", filePath),
   getRecentPdfPreview: filePath => ipcRenderer.invoke("trexel:get-recent-pdf-preview", filePath),
+  getPluginInventory: () => ipcRenderer.invoke("trexel:get-plugin-inventory"),
+  openPluginDirectory: () => ipcRenderer.invoke("trexel:open-plugin-directory"),
   rememberRecentPath: filePath => ipcRenderer.invoke("trexel:remember-recent-path", filePath),
   rememberRecentPdf: file => {
     const filePath = webUtils.getPathForFile(file);

@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "test:installer": "node --test installer/installer.test.cjs",
+    "test:plugins": "node --test electron/plugin-manager.test.cjs",
     "build:win": "electron-builder --win nsis --x64",
     "build:portable": "electron-builder --win portable --x64",
     "build:web-installer": "electron-builder --config installer-builder.yml --win portable --x64 --publish never"
@@ -48,6 +49,7 @@
     ],
     "files": [
       "electron/**/*",
+      "plugins/**/*",
       "PDF editorView.html",
       "auth-dialog.css",
       "build/trexel.ico",

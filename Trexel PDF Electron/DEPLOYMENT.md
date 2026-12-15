@@ -16,6 +16,16 @@ npm run build:web-installer
 Compress-Archive -Path .\release\win-unpacked\* -DestinationPath .\release\win-unpacked.zip -Force
 ```
 
+The desktop editor uses the stable local origin `http://localhost:41739` so
+Firebase local sign-in and editor preferences persist across restarts. Keep this
+port unchanged unless a sign-in migration is planned; startup reports an error
+if another service is already using it.
+
+The plugin manager lists manifests under `plugins/system`, `plugins/languages`,
+and the user's `userData/plugins` folder. This build has no plugin execution
+runtime or online catalog: detected manifests are displayed as metadata only,
+and install/update actions are unavailable rather than simulated.
+
 Outputs:
 
 - `release/Trexel-PDF-Setup.exe` and its `.blockmap`: conventional NSIS setup
