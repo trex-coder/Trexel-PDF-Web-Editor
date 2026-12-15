@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account – Trexel PDF</title>
+<meta name="description" content="Manage your Trexel PDF profile, security, plan, editor settings and data.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f6fb;--surf:#fff;--ink:#0e1424;--mut:#5a6478;--line:#dde2ee;--soft:#eaeef7;
+  --ac:#2f56e8;--acs:#e4eaff;--ok:#0f9d6b;--oks:#dcf7ec;--bad:#d6334a;--bads:#fde4e8;
+  --sh:0 1px 2px rgba(14,20,36,.06),0 12px 32px -12px rgba(14,20,36,.18);
+  --disp:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
+  --ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0a0e1a;--surf:#121829;--ink:#eef1fa;--mut:#9aa4bd;--line:#252d45;--soft:#182036;
+  --ac:#7b97ff;--acs:#1b2650;--ok:#3ddba0;--oks:#10382c;--bad:#ff7a8d;--bads:#40161f;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0a0e1a;--surf:#121829;--ink:#eef1fa;--mut:#9aa4bd;--line:#252d45;--soft:#182036;
+  --ac:#7b97ff;--acs:#1b2650;--ok:#3ddba0;--oks:#10382c;--bad:#ff7a8d;--bads:#40161f;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);
+}}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:6px}
+.mut{color:var(--mut)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ===== top bar (unchanged from main site) ===== */
+.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;padding:12px 0;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line);transition:box-shadow .3s}
+.hd.sc{box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
+.hd .wrap{display:flex;align-items:center;gap:20px;width:100%;padding:0 32px}
+.logo{display:flex;align-items:center;gap:10px;font:700 19px var(--disp);letter-spacing:-.01em}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--ac);color:#fff;font-style:normal;font:700 17px var(--disp)}
+.nav{display:flex;gap:6px;margin-left:12px}
+.nav a{padding:6px 12px;border-radius:99px;color:var(--mut);font-weight:500;font-size:15px;transition:background .2s,color .2s}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+.end{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surf);font-weight:600;font-size:15px;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
+.btn:hover{border-color:var(--ac);transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{box-shadow:0 8px 20px -8px var(--ink)}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.ac:hover{box-shadow:0 8px 20px -8px var(--ac)}
+.btn.pri,.btn.ac{position:relative;overflow:hidden}
+.btn.pri::after,.btn.ac::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+.btn.pri:hover::after,.btn.ac:hover::after{transform:translateX(120%)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:10px}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.btn.danger:hover{border-color:var(--bad);background:var(--bads)}
+.btn.danger.fill{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:disabled:hover{transform:none;border-color:var(--line)}
+.btn.done,.btn.done:hover{background:var(--ok);border-color:var(--ok);color:#fff}
+.ico{width:38px;height:38px;padding:0;border-radius:50%}
+.account-menu-wrap{position:relative;display:flex;align-items:center}
+.account-menu-wrap[hidden],.account-menu[hidden]{display:none}
+.account-trigger{display:flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%}
+.account-avatar{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--acs);color:var(--ac);font-size:14px;font-weight:700}
+.account-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:80;display:grid;gap:4px;width:min(260px,calc(100vw - 24px));padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surf);box-shadow:var(--sh)}
+.account-menu-email{padding:7px 8px;border-bottom:1px solid var(--line);color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.account-menu-item{display:block;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.account-menu-item:hover{background:var(--soft);color:var(--ac)}
+
+/* ===== page ===== */
+body{overflow-x:clip}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--a:360deg}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes drift{to{transform:translate3d(-26px,18px,0) scale(1.07)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fill{from{width:0}}
+.page{position:relative;isolation:isolate;max-width:720px;margin:0 auto;padding:56px 24px 96px}
+.page::before{content:"";position:absolute;top:-40px;left:calc(50% - 50vw);right:calc(50% - 50vw);height:400px;z-index:-1;pointer-events:none;background:radial-gradient(420px 220px at 22% 30%,color-mix(in srgb,var(--ac) 20%,transparent),transparent),radial-gradient(340px 200px at 80% 10%,color-mix(in srgb,var(--ok) 14%,transparent),transparent);animation:drift 14s ease-in-out infinite alternate}
+.head{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.tabs{animation:up .6s .08s cubic-bezier(.2,.8,.2,1) both}
+.head{display:flex;align-items:center;gap:16px}
+.av{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:var(--acs);color:var(--ac);font:700 22px var(--disp);transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+.av:hover{transform:rotate(-8deg) scale(1.08)}
+.av::after{content:"";position:absolute;inset:-5px;border-radius:50%;padding:2px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 70%,var(--ac) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin 5s linear infinite}
+h1{font:700 30px/1.1 var(--disp);letter-spacing:-.03em}
+.head p{font-size:15px}
+
+.tabs{display:flex;gap:24px;margin:36px 0 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;flex:none;padding:0 0 12px;border:0;background:none;color:var(--mut);font-weight:500;font-size:15px;cursor:pointer;transition:color .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:600}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--ac);transform-origin:left;animation:grow .4s cubic-bezier(.2,.8,.2,1)}
+
+.panel{display:none}
+.panel.on{display:block}
+.panel.on .sec{animation:up .55s cubic-bezier(.2,.8,.2,1) both}
+.panel.on .sec:nth-child(2){animation-delay:.08s}
+.panel.on .sec:nth-child(3){animation-delay:.16s}
+.sec{padding:32px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+h2{font:700 21px/1.2 var(--disp);letter-spacing:-.02em}
+.sec>p.mut{margin-top:4px;font-size:15px;max-width:52ch}
+.sec .body{margin-top:20px;display:grid;gap:14px}
+
+/* fields */
+.fld{display:grid;gap:6px}
+.fld label{font-size:14px;font-weight:500}
+.fld input,.fld select{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf);color:var(--ink);font:inherit;transition:border-color .2s,box-shadow .2s}
+.fld input:focus,.fld select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.fld input[readonly]{background:var(--soft);color:var(--mut);cursor:not-allowed}
+.fld select{appearance:none;padding-right:38px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%239aa4bd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pwrap{position:relative}
+.pwrap input{padding-right:46px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
+.eye:hover{background:var(--soft)}.eye[aria-pressed="true"]{color:var(--ac)}
+.bars{display:flex;gap:4px}.bars i{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .2s}
+.bars[data-l="1"] i:nth-child(-n+1){background:var(--bad)}.bars[data-l="2"] i:nth-child(-n+2){background:#e8a317}.bars[data-l="3"] i:nth-child(-n+3){background:#7cc242}.bars[data-l="4"] i{background:var(--ok)}
+.hint{font-size:14px;color:var(--mut)}.hint.bad{color:var(--bad)}.hint.good{color:var(--ok)}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+
+/* rows */
+.r{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.rows>.r:first-child{border-top:0}
+.rows>.r{transition:padding-left .25s cubic-bezier(.2,.8,.2,1)}
+.rows>.r:hover{padding-left:8px}
+.r .t{flex:1;min-width:0}
+.r .t b{display:block;font-weight:600;font-size:16px}
+.r .t span{display:block;color:var(--mut);font-size:14px;line-height:1.45}
+.r .st{flex:none;color:var(--mut);font-size:14px}
+.r .st.ok{color:var(--ok);font-weight:600}
+.sw{position:relative;flex:none;width:44px;height:26px;border:0;border-radius:99px;background:var(--line);cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.sw[aria-checked="true"]{background:var(--ac)}.sw[aria-checked="true"]::after{transform:translateX(18px)}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--surf)}
+.seg button{padding:5px 13px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.cur-tag{font-weight:500;color:var(--mut);font-size:14px;margin-left:8px}
+
+/* plan */
+.plan{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surf);position:relative;overflow:hidden;transition:border-color .2s,transform .25s}
+.plan.cur{border-color:var(--ac)}
+.plan:hover{border-color:var(--ac);transform:translateY(-2px)}
+.plan>*{position:relative}
+.plan::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+.plan:hover::before{opacity:1}
+.plan h3{font:700 18px var(--disp);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan .pr{font:700 26px var(--disp);letter-spacing:-.03em;margin-top:2px}.plan .pr small{font:500 14px var(--ui);color:var(--mut);letter-spacing:0}
+.plan ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:4px;color:var(--mut);font-size:14px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;font:600 12px var(--ui);background:var(--soft);color:var(--mut)}
+.pill.ac{background:var(--acs);color:var(--ac)}
+.empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);font-size:15px;text-align:center}
+
+/* meter */
+.bar2{height:4px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:8px}
+.bar2 i{display:block;height:100%;background:var(--ac);transition:width .4s}
+.panel.on .bar2 i{animation:fill 1s .25s cubic-bezier(.2,.8,.2,1) both}
+
+/* dialog + toast */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:calc(100vw - 24px);overflow:visible}
+dialog{opacity:0;transform:translateY(20px) scale(.95);transition:opacity .25s,transform .4s cubic-bezier(.2,.9,.3,1.12),overlay .4s allow-discrete,display .4s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(20px) scale(.95)}}
+dialog::backdrop{background:rgba(6,9,20,0);backdrop-filter:blur(0);transition:background .35s,backdrop-filter .35s,overlay .35s allow-discrete,display .35s allow-discrete}
+dialog[open]::backdrop{background:rgba(6,9,20,.55);backdrop-filter:blur(6px)}
+@starting-style{dialog[open]::backdrop{background:rgba(6,9,20,0);backdrop-filter:blur(0)}}
+.card{position:relative;width:min(440px,calc(100vw - 24px));padding:28px;background:var(--surf);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+.card h2{margin:0 36px 8px 0}
+.x{position:absolute;top:14px;right:14px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--soft);cursor:pointer;font-size:20px;line-height:1}
+.x:hover{background:var(--line)}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:100;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;transition:all .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+footer{padding:32px 0 48px;border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:14px}
+
+@media (max-width:760px){.nav{display:none}.hd .wrap{padding:0 16px;gap:10px}}
+@media (max-width:520px){.page{padding:36px 16px 72px}.two{grid-template-columns:1fr}.dbtn{display:none}.r{flex-wrap:wrap}.tabs{gap:20px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- top bar: same as main site, signed-in state -->
+<header class="hd"><div class="wrap">
+  <a class="logo" href="main.html#top"><i>T</i>Trexel PDF</a>
+  <nav class="nav"><a href="main.html#features">Features</a><a href="main.html#download">Download</a><a href="main.html#pricing">Pricing</a></nav>
+  <div class="end">
+    <button class="btn ico" id="theme" type="button" aria-label="Switch colour theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    <button class="btn sm dbtn" type="button">Donate</button>
+    <div class="account-menu-wrap" id="account-menu-wrap">
+      <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu"><span class="account-avatar" id="account-avatar" aria-hidden="true">A</span></button>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden><div class="account-menu-email" id="account-menu-email"></div><button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button></div>
+    </div>
+  </div>
+</div></header>
+
+<main class="page">
+  <div class="head">
+    <div class="av" id="big-avatar" aria-hidden="true">A</div>
+    <div><h1 id="who-name">Account</h1><p class="mut" id="who-email">Loading account…</p></div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Account sections">
+    <button type="button" role="tab" aria-selected="true" data-tab="profile">Profile</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="security">Security</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="plan">Plan</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="editor">Editor</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="data">Data</button>
+  </div>
+
+  <!-- PROFILE -->
+  <section class="panel on" id="p-profile" role="tabpanel">
+    <form class="sec" id="profile-form" novalidate>
+      <h2>Profile</h2>
+      <p class="mut">Your name appears on signatures you add.</p>
+      <div class="body">
+        <div class="two">
+          <div class="fld"><label for="pf-first">First name</label><input id="pf-first" autocomplete="given-name"></div>
+          <div class="fld"><label for="pf-last">Last name</label><input id="pf-last" autocomplete="family-name"></div>
+        </div>
+        <div class="fld"><label for="pf-email">Email</label><input id="pf-email" type="email" readonly><span class="hint" id="email-verification">Your sign-in email.</span></div>
+        <div class="two">
+          <div class="fld"><label for="pf-lang">Language</label><select id="pf-lang"><option>English</option><option>हिन्दी</option><option>অসমীয়া</option></select></div>
+          <div class="fld"><label for="pf-region">Region</label><select id="pf-region"><option>India (₹ INR)</option><option>Other regions</option></select></div>
+        </div>
+        <div class="actions"><button class="btn pri" type="submit">Save changes</button></div>
+      </div>
+    </form>
+  </section>
+
+  <!-- SECURITY -->
+  <section class="panel" id="p-security" role="tabpanel" hidden>
+    <form class="sec" id="pw-form" novalidate>
+      <h2>Password</h2>
+      <p class="mut">Use at least 8 characters with letters, numbers and a symbol.</p>
+      <div class="body">
+        <div class="fld"><label for="pw-old">Current password</label><input id="pw-old" type="password" autocomplete="current-password"></div>
+        <div class="fld"><label for="pw-new">New password</label><div class="pwrap"><input id="pw-new" type="password" autocomplete="new-password"><button class="eye" id="pw-eye" type="button" aria-label="Show password" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="bars" id="pw-meter" data-l="0"><i></i><i></i><i></i><i></i></div>
+        <div class="fld"><label for="pw-conf">Confirm new password</label><input id="pw-conf" type="password" autocomplete="new-password"></div>
+        <p class="hint" id="pw-msg" role="status" aria-live="polite"></p>
+        <div class="actions"><button class="btn pri" type="submit">Update password</button></div>
+      </div>
+    </form>
+    <p class="hint" id="pw-unavailable" hidden>Password changes are available only for email-and-password accounts.</p>
+
+    <div class="sec">
+      <h2>Sign-in methods</h2>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Email and password</b><span id="security-email">Loading…</span></div><span class="st" id="email-provider-status">Checking…</span></div>
+        <div class="r"><div class="t"><b>Google</b><span id="google-provider-status">Checking…</span></div><button class="btn sm" type="button" id="link-google" data-link="google">Link</button></div>
+        <div class="r"><div class="t"><b>GitHub</b><span>Not connected on Trexel PDF yet.</span></div><span class="st">Unavailable</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Devices</h2>
+      <p class="mut">Manage the current browser session. Remote device sign-out is not available yet.</p>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Current session</b><span id="current-session">Loading…</span></div><span class="st ok">Active</span></div>
+      </div>
+      <div class="actions" style="justify-content:flex-start;margin-top:14px"><button class="btn danger" type="button" id="signout-all">Sign out of this device</button></div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="panel" id="p-plan" role="tabpanel" hidden>
+    <div class="sec">
+      <h2>Plan</h2>
+      <div class="body">
+        <div class="plan cur">
+          <div><h3>Free <span class="pill ac">Current plan</span></h3><div class="pr">₹0</div>
+            <ul><li>Replace text, insert images, merge, split, fill and sign</li><li>Several PDFs open in tabs</li><li>Batch replace across open PDFs</li></ul></div>
+          <a class="btn openpdf" href="PDF%20editorView.html">Open the editor</a>
+        </div>
+        <div class="plan">
+          <div><h3>Premium <span class="pill">Coming soon</span></h3><div class="pr">₹100<small> /month</small></div>
+            <ul><li>Local version history, up to 50 snapshots per PDF</li><li>Browser-only signature activity log</li><li>AI tools and password-protected export, coming later</li></ul></div>
+          <button class="btn ac" type="button" data-toast="Premium checkout is not connected yet.">Notify me</button>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Billing</h2>
+      <p class="mut">Payments are not connected yet, so nothing is charged.</p>
+      <div class="body">
+        <div class="r" style="border:0;padding:0"><div class="t"><b>Payment method</b><span>None saved</span></div><button class="btn sm" type="button" disabled>Add</button></div>
+        <div class="empty">No invoices yet. Receipts will appear here after Premium launches.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITOR -->
+  <section class="panel" id="p-editor" role="tabpanel" hidden>
+    <div class="sec">
+      <h2>Appearance</h2>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Theme</b><span>Used on the website and in the editor.</span></div>
+          <div class="seg" id="theme-seg" role="group" aria-label="Colour theme"><button type="button" data-theme-set="system" aria-pressed="false">System</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div></div>
+        <div class="r"><div class="t"><b>Open PDFs in new tabs</b></div><button class="sw" role="switch" aria-checked="true" aria-label="Open PDFs in new tabs" data-set="tabs"></button></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Editing</h2>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Autosave</b><span>Saved in this browser as you work.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Autosave" data-set="autosave"></button></div>
+        <div class="r"><div class="t"><b>Confirm before download</b><span>Review your changes first.</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Confirm before download" data-set="confirm"></button></div>
+        <div class="r"><div class="t"><b>Edited file name</b><span>Added to the end of downloads.</span></div><div class="fld" style="width:140px"><select id="suffix" aria-label="File name suffix"><option>-edited</option><option>-final</option><option>(none)</option></select></div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>History</h2>
+      <p class="mut">Stored in this browser only.</p>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Version history</b><span>Up to 50 snapshots per PDF.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Version history" data-set="history"></button></div>
+        <div class="r"><div class="t"><b>Signature log</b><span>Not tamper-proof.</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Signature log" data-set="siglog"></button></div>
+        <p class="hint">Version history details are available from the editor.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATA -->
+  <section class="panel" id="p-data" role="tabpanel" hidden>
+    <div class="sec">
+      <h2>Your data</h2>
+      <p class="mut">PDFs are edited in your browser and are not uploaded to a server.</p>
+      <div class="body rows">
+        <div class="r"><div class="t"><b>Download account data</b><span>Profile and settings as a JSON file.</span></div><button class="btn sm" type="button" id="export-data">Download</button></div>
+        <div class="r"><div class="t"><b>Signature log</b><span>This feature is not available yet.</span></div><button class="btn sm" type="button" disabled>Unavailable</button></div>
+        <div class="r"><div class="t"><b>Product updates by email</b><span>Email preferences are not available yet.</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Product updates by email" disabled></button></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2 style="color:var(--bad)">Delete account</h2>
+      <p class="mut">Permanently removes your account. This cannot be undone; you may need to sign in again before confirming.</p>
+      <div class="actions" style="justify-content:flex-start;margin-top:16px"><button class="btn danger" type="button" id="open-delete">Delete account</button></div>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Trexel PDF · Made in Assam, India</footer>
+
+<dialog id="ddlg" aria-labelledby="dd-t"><div class="card">
+  <button class="x" data-close type="button" aria-label="Close">×</button>
+  <h2 id="dd-t">Delete your account?</h2>
+  <p class="mut">Type <b style="color:var(--ink)">DELETE</b> to confirm. You will be signed out everywhere.</p>
+  <form id="del-form" novalidate style="margin-top:18px;display:grid;gap:14px">
+    <div class="fld"><label for="del-in">Confirmation</label><input id="del-in" autocomplete="off" placeholder="DELETE"></div>
+    <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger fill" id="del-go" type="submit" disabled>Delete account</button></div>
+  </form>
+</div></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+let accountAuth=null,accountUser=null;
+
+/* theme (same key as main site) */
+try{const t=localStorage.getItem("tx-theme");if(t)root.dataset.theme=t}catch(e){}
+function setTheme(v){
+  if(v==="system")delete root.dataset.theme;else root.dataset.theme=v;
+  try{v==="system"?localStorage.removeItem("tx-theme"):localStorage.setItem("tx-theme",v)}catch(e){}
+  $$("[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeSet===v)));
+}
+$("#theme").onclick=()=>{
+  $("#theme").animate([{transform:"rotate(0)"},{transform:"rotate(200deg)"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)"});
+  const dark=(root.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
+  setTheme(dark?"light":"dark");
+};
+$$("[data-theme-set]").forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
+setTheme(root.dataset.theme||"system");
+
+/* header + account menu */
+addEventListener("scroll",()=>$(".hd").classList.toggle("sc",scrollY>8),{passive:true});
+const trig=$("#account-trigger"),menu=$("#account-menu");
+const menuOpen=o=>{menu.hidden=!o;trig.setAttribute("aria-expanded",String(o))};
+trig.onclick=e=>{e.stopPropagation();menuOpen(menu.hidden)};
+document.addEventListener("click",e=>{if(!menu.hidden&&!menu.contains(e.target))menuOpen(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){menuOpen(false);trig.focus()}});
+
+/* toast */
+let tt;const toast=$("#toast");
+function say(m){toast.textContent=m;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove("on"),2400)}
+$$("[data-toast]").forEach(b=>b.onclick=()=>say(b.dataset.toast));
+function flash(b,t){if(!b||b.dataset.busy)return;b.dataset.busy=1;const o=b.textContent;b.classList.add("done");b.textContent=t||"Saved ✓";setTimeout(()=>{b.classList.remove("done");b.textContent=o;delete b.dataset.busy},1600)}
+document.addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".plan");if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty("--mx",e.clientX-r.left+"px");c.style.setProperty("--my",e.clientY-r.top+"px")});
+
+function accountError(error){
+  if(error&&error.code==="auth/requires-recent-login")return "Please sign in again before making this security change.";
+  if(error&&error.code==="auth/wrong-password")return "The current password is incorrect.";
+  if(error&&error.code==="auth/weak-password")return "Choose a stronger password.";
+  return error&&error.message||"The account request could not be completed.";
+}
+function renderAccountUser(user){
+  const email=String(user.email||"").trim();
+  const name=String(user.displayName||email.split("@")[0]||"Account").trim();
+  const parts=name.split(/\s+/);
+  const initial=Array.from(email||name)[0].toUpperCase();
+  $("#who-name").textContent=name;
+  $("#who-email").textContent=email+(user.emailVerified?" · Verified":" · Not verified");
+  $("#big-avatar").textContent=initial;
+  $("#account-avatar").textContent=initial;
+  $("#account-menu-email").textContent=email||name;
+  $("#pf-first").value=parts.shift()||name;
+  $("#pf-last").value=parts.join(" ");
+  $("#pf-email").value=email;
+  $("#security-email").textContent=email||"No email on this account.";
+  $("#email-verification").textContent=user.emailVerified?"Verified sign-in email.":"Email address is not verified.";
+  const providers=(user.providerData||[]).map(provider=>provider.providerId);
+  const hasPassword=providers.includes("password");
+  const hasGoogle=providers.includes("google.com");
+  $("#email-provider-status").textContent=hasPassword?"On":"Not linked";
+  $("#email-provider-status").classList.toggle("ok",hasPassword);
+  $("#google-provider-status").textContent=hasGoogle?"Linked":"Not linked";
+  $("#link-google").textContent=hasGoogle?"Linked":"Link";
+  $("#link-google").disabled=hasGoogle;
+  $("#pw-form").hidden=!hasPassword;
+  $("#pw-unavailable").hidden=hasPassword;
+  $("#current-session").textContent=email||"Signed in on this browser.";
+}
+async function initializeAccount(){
+  const response=await fetch("/api/firebase-config",{headers:{"Accept":"application/json"}});
+  let data;
+  try{data=await response.json()}catch(error){throw new Error("Firebase configuration returned an unreadable response.")}
+  if(!response.ok)throw new Error(data&&data.error&&data.error.message||"Firebase is not configured.");
+  if(!window.firebase||!data.firebaseConfig)throw new Error("Firebase Auth could not be loaded.");
+  if(!firebase.apps.length)firebase.initializeApp(data.firebaseConfig);
+  accountAuth=firebase.auth();
+  if(typeof accountAuth.authStateReady==="function")await accountAuth.authStateReady();
+  accountUser=accountAuth.currentUser;
+  if(!accountUser){location.replace("main.html");return}
+  renderAccountUser(accountUser);
+}
+
+/* tabs */
+const tabs=$$(".tabs [data-tab]"),panels=$$(".panel");
+function pick(name,push){
+  if(!panels.some(p=>p.id==="p-"+name))name="profile";
+  tabs.forEach(t=>{const on=t.dataset.tab===name;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1});
+  panels.forEach(p=>{const on=p.id==="p-"+name;p.hidden=!on;p.classList.toggle("on",on)});
+  if(push)try{history.replaceState(null,"","#"+name)}catch(e){}
+}
+tabs.forEach((t,i)=>{
+  t.onclick=()=>pick(t.dataset.tab,true);
+  t.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];pick(n.dataset.tab,true);n.focus()}};
+});
+pick(location.hash.slice(1)||"profile");
+addEventListener("hashchange",()=>pick(location.hash.slice(1)||"profile"));
+
+/* switches */
+let accountSettings={};
+function loadAccountSettings(){
+  try{
+    const saved=localStorage.getItem("tx-account-settings-"+accountUser.uid);
+    accountSettings=saved?JSON.parse(saved):{};
+    if(!accountSettings||typeof accountSettings!=="object"||Array.isArray(accountSettings))accountSettings={};
+  }catch(error){
+    console.error("Could not load account preferences.",error);
+    accountSettings={};
+    say("Account preferences could not be loaded.");
+  }
+  $$(".sw").forEach(s=>{
+    if(typeof accountSettings[s.dataset.set]==="boolean")s.setAttribute("aria-checked",String(accountSettings[s.dataset.set]));
+  });
+}
+$$(".sw").forEach(s=>s.onclick=()=>{
+  if(!accountUser)return say("Your signed-in account is not available.");
+  const key=s.dataset.set,previous=s.getAttribute("aria-checked")==="true",next=!previous;
+  s.setAttribute("aria-checked",String(next));
+  accountSettings[key]=next;
+  try{
+    localStorage.setItem("tx-account-settings-"+accountUser.uid,JSON.stringify(accountSettings));
+    say("Preference saved on this browser.");
+  }catch(error){
+    s.setAttribute("aria-checked",String(previous));
+    accountSettings[key]=previous;
+    console.error("Could not save an account preference.",error);
+    say("Could not save this preference.");
+  }
+});
+$("#theme-seg").addEventListener("click",()=>say("Saved"));
+
+/* profile */
+$("#profile-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=e.submitter;
+  if(button)button.disabled=true;
+  try{
+    if(!accountUser)throw new Error("Your signed-in account is not available.");
+    const first=$("#pf-first").value.trim(),last=$("#pf-last").value.trim();
+    if(!first)throw new Error("Enter your first name.");
+    await accountUser.updateProfile({displayName:(first+" "+last).trim()});
+    accountUser=accountAuth.currentUser||accountUser;
+    renderAccountUser(accountUser);
+    say("Profile saved.");
+    flash(button);
+  }catch(error){
+    console.error("Could not save the account profile.",error);
+    say(accountError(error));
+  }finally{if(button)button.disabled=false}
+});
+
+/* password */
+const pn=$("#pw-new"),meter=$("#pw-meter"),msg=$("#pw-msg");
+$("#pw-eye").onclick=function(){const s=pn.type==="password";pn.type=s?"text":"password";this.setAttribute("aria-pressed",String(s));this.setAttribute("aria-label",s?"Hide password":"Show password")};
+pn.addEventListener("input",()=>{
+  const v=pn.value;let l=0;
+  if(v.length>=8)l++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))l++;if(/\d/.test(v))l++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)l++;
+  if(!v.length)l=0;else if(!l)l=1;
+  meter.dataset.l=l;msg.textContent=v?["","Weak","Fair","Good","Strong"][l]:"";msg.className="hint";
+});
+$("#pw-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!$("#pw-old").value){msg.textContent="Enter your current password.";msg.className="hint bad";return}
+  if(pn.value.length<8){msg.textContent="New password must be at least 8 characters.";msg.className="hint bad";return}
+  if(pn.value!==$("#pw-conf").value){msg.textContent="The new passwords do not match.";msg.className="hint bad";return}
+  const button=e.submitter;
+  if(button)button.disabled=true;
+  msg.textContent="Updating password…";msg.className="hint";
+  try{
+    if(!accountUser||!accountUser.email)throw new Error("This account does not have an email sign-in.");
+    const credential=firebase.auth.EmailAuthProvider.credential(accountUser.email,$("#pw-old").value);
+    await accountUser.reauthenticateWithCredential(credential);
+    await accountUser.updatePassword(pn.value);
+    msg.textContent="Password updated.";msg.className="hint good";say("Password updated.");flash(button,"Updated ✓");e.target.reset();meter.dataset.l=0;
+  }catch(error){
+    console.error("Could not update the account password.",error);
+    msg.textContent=accountError(error);msg.className="hint bad";
+  }finally{if(button)button.disabled=false}
+});
+
+/* devices, history, export, logout */
+$("#link-google").onclick=async()=>{
+  if(!accountUser)return say("Your signed-in account is not available.");
+  try{
+    await accountUser.linkWithPopup(new firebase.auth.GoogleAuthProvider());
+    accountUser=accountAuth.currentUser||accountUser;
+    renderAccountUser(accountUser);
+    say("Google sign-in linked.");
+  }catch(error){
+    console.error("Could not link Google sign-in.",error);
+    say(accountError(error));
+  }
+};
+async function signOutAccount(){
+  if(!accountAuth)return say("Your signed-in account is not available.");
+  try{await accountAuth.signOut();location.replace("main.html")}
+  catch(error){console.error("Could not sign out of the account.",error);say(accountError(error))}
+}
+$("#signout-all").onclick=signOutAccount;
+$("#export-data").onclick=()=>{
+  const d={name:$("#who-name").textContent,email:$("#pf-email").value,language:$("#pf-lang").value,settings:accountSettings,exported:new Date().toISOString()};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="trexel-account-data.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  say("Account data downloaded");
+};
+$("#account-logout").onclick=signOutAccount;
+
+/* delete dialog */
+const dd=$("#ddlg"),din=$("#del-in"),dgo=$("#del-go");
+$("#open-delete").onclick=()=>{din.value="";dgo.disabled=true;dd.showModal();din.focus()};
+$$("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+dd.addEventListener("click",e=>{if(e.target===dd)dd.close()});
+din.addEventListener("input",()=>dgo.disabled=din.value.trim()!=="DELETE");
+$("#del-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(din.value.trim()!=="DELETE"||!accountUser)return;
+  dgo.disabled=true;
+  try{
+    await accountUser.delete();
+    dd.close();
+    location.replace("main.html");
+  }catch(error){
+    console.error("Could not delete the account.",error);
+    say(accountError(error));
+  }finally{dgo.disabled=din.value.trim()!=="DELETE"}
+});
+initializeAccount().then(()=>{
+  if(accountUser)loadAccountSettings();
+}).catch(error=>{
+  console.error("Could not initialize account management.",error);
+  say("Could not load your account: "+accountError(error));
+});
+})();
+</script>
+</body>
+</html>
