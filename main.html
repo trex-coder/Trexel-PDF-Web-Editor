@@ -171,7 +171,7 @@ dialog[open]{opacity:1;transform:none}
 @keyframes fill{from{width:0}}
 @keyframes sw{from{transform:scaleX(0)}}
 @keyframes sh{to{transform:translateX(100%)}}
-.hero{position:relative;isolation:isolate}
+.hero{position:relative;isolation:isolate;overflow-x:clip}
 .hero::before{content:"";position:absolute;inset:-60px 0 auto;height:540px;z-index:-1;pointer-events:none;background:radial-gradient(520px 280px at 18% 25%,color-mix(in srgb,var(--ac) 24%,transparent),transparent),radial-gradient(440px 260px at 86% 12%,color-mix(in srgb,var(--ok) 18%,transparent),transparent);animation:drift 14s ease-in-out infinite alternate}
 .hd{transition:box-shadow .3s}.hd.sc{box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
 .btn:active{transform:scale(.97)}
