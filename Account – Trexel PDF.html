@@ -96,6 +96,9 @@ body{overflow-x:clip}
 .av::after{content:"";position:absolute;inset:-5px;border-radius:50%;padding:2px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 70%,var(--ac) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin 5s linear infinite}
 h1{font:700 30px/1.1 var(--disp);letter-spacing:-.03em}
 .head p{font-size:15px}
+.session-alert{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-radius:14px;background:var(--bads);color:var(--bad)}
+.session-alert[hidden]{display:none}
+.session-alert p{min-width:0}
 
 .tabs{display:flex;gap:24px;margin:36px 0 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -211,6 +214,10 @@ footer{padding:32px 0 48px;border-top:1px solid var(--line);text-align:center;co
   <div class="head">
     <div class="av" id="big-avatar" aria-hidden="true">A</div>
     <div><h1 id="who-name">Account</h1><p class="mut" id="who-email">Loading account…</p></div>
+  </div>
+  <div class="session-alert" id="account-session-alert" role="status" aria-live="polite" hidden>
+    <p id="account-session-message"></p>
+    <a class="btn sm" href="main.html">Return to main page</a>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Account sections">
@@ -445,8 +452,18 @@ async function initializeAccount(){
   accountAuth=firebase.auth();
   if(typeof accountAuth.authStateReady==="function")await accountAuth.authStateReady();
   accountUser=accountAuth.currentUser;
-  if(!accountUser){location.replace("main.html");return}
+  if(!accountUser){
+    showAccountSessionError("No signed-in session was found. Sign in on the main page, then open Account management again.");
+    return;
+  }
   renderAccountUser(accountUser);
+}
+function showAccountSessionError(message){
+  $("#account-session-message").textContent=message;
+  $("#account-session-alert").hidden=false;
+  $$(".panel input,.panel select,.panel button").forEach(control=>{control.disabled=true});
+  $("#account-trigger").disabled=true;
+  $("#account-logout").disabled=true;
 }
 
 /* tabs */
@@ -595,7 +612,10 @@ initializeAccount().then(()=>{
   if(accountUser)loadAccountSettings();
 }).catch(error=>{
   console.error("Could not initialize account management.",error);
-  say("Could not load your account: "+accountError(error));
+  const message=location.protocol==="file:"
+    ?"Open Trexel PDF through the deployed website or local web server. A file:// page cannot load /api/firebase-config."
+    :"Could not load your account: "+accountError(error);
+  showAccountSessionError(message);
 });
 })();
 </script>
