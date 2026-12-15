@@ -244,19 +244,24 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
 }
 /* account management */
 #account-management{width:min(1280px,90vw);height:min(900px,88svh);max-width:calc(100vw - 32px);max-height:calc(100svh - 32px);padding:0;overflow:hidden;border:0;border-radius:26px;background:transparent}
-#account-management .am-card{position:relative;width:100%;height:100%;overflow-y:auto;padding:36px 40px;background:var(--surf);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);font-size:19px;line-height:1.6}
+#account-management .am-card{position:relative;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;padding:36px 40px;background:var(--surf);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);font-size:19px;line-height:1.6}
 #account-management .am-card>.x{z-index:2}
 #am-password-form[hidden]{display:none}
-.am-head{display:flex;align-items:center;gap:18px;padding-right:52px}
+.am-head{display:flex;align-items:center;gap:18px;padding-right:52px;flex:0 0 auto}
 .am-avatar{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:50%;background:var(--acs);color:var(--ac);font:700 30px var(--disp)}
 .am-identity{flex:1;min-width:0}
 .am-identity h2{font-size:36px;max-width:none;margin:0}
 .am-identity p{color:var(--mut);font-size:18px;overflow-wrap:anywhere}
-.am-tabs{display:flex;gap:30px;margin-top:36px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.am-tabs{display:flex;gap:30px;margin-top:36px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
 .am-tabs::-webkit-scrollbar{display:none}
 .am-tabs button{position:relative;flex:none;padding:0 0 15px;border:0;background:none;color:var(--mut);font-size:18px;font-weight:500;cursor:pointer}
 .am-tabs button[aria-selected="true"]{color:var(--ink);font-weight:600}
 .am-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ac)}
+.am-content{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scrollbar-gutter:stable}
+.am-content::-webkit-scrollbar{width:10px}
+.am-content::-webkit-scrollbar-track{background:transparent}
+.am-content::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:99px;background:var(--line);background-clip:content-box}
+.am-content::-webkit-scrollbar-thumb:hover{background:var(--mut);background-clip:content-box}
 .am-panel{padding:34px 0}
 .am-panel[hidden]{display:none}
 .am-panel h3{margin:0 0 8px;font:700 28px var(--disp)}
@@ -545,6 +550,7 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
     <button type="button" role="tab" id="am-tab-editor" aria-controls="am-panel-editor" aria-selected="false" tabindex="-1" data-am-tab="editor">Editor</button>
     <button type="button" role="tab" id="am-tab-data" aria-controls="am-panel-data" aria-selected="false" tabindex="-1" data-am-tab="data">Data</button>
   </div>
+  <div class="am-content" id="am-content">
   <section class="am-panel" id="am-panel-profile" role="tabpanel" aria-labelledby="am-tab-profile">
     <h3>Profile</h3><p>Your name appears on signatures you add.</p>
     <form id="am-profile-form" class="am-fields">
@@ -593,6 +599,7 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
       <button class="btn danger" id="am-delete-open" type="button">Delete account</button>
     </div>
   </section>
+  </div>
 </div></dialog>
 <dialog id="am-delete-dialog" aria-labelledby="am-delete-title"><div class="card" style="display:block;width:min(480px,calc(100vw - 24px));padding:28px">
   <button class="x" data-close type="button" aria-label="Close">×</button>
