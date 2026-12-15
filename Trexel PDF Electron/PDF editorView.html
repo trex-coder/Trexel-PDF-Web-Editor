@@ -101,9 +101,6 @@ button{font:inherit;color:inherit}
 .account-menu hr{width:100%;height:0;margin:6px 0;border:0;border-top:1px solid var(--account-line)}
 .account-menu-row{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;color:var(--account-mute);font-size:13px}
 .account-menu-row strong{color:var(--account-ink);font-weight:600}
-.account-menu-meter{height:6px;margin:4px 10px 8px;border-radius:3px;background:var(--account-hover);overflow:hidden}
-.account-menu-meter i{display:block;width:0;height:100%;background:var(--account-accent)}
-.account-menu-note{margin:0 10px 8px;color:var(--account-mute);font-size:11px;line-height:1.45}
 .account-menu-item{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--account-ink);text-align:left;font:inherit;cursor:pointer}
 .account-menu-item:hover{background:var(--account-hover)}
 .account-menu-item:disabled{opacity:.55;cursor:default}
@@ -1278,9 +1275,7 @@ body.electron-shell .plugin-manager-screen{top:36px}
         </div>
         <hr>
         <div class="account-menu-row"><span>Subscription plan</span><strong id="account-plan-value">Free</strong></div>
-        <div class="account-menu-row"><span>AI credits</span><strong id="account-credits-value">Not tracked</strong></div>
-        <div class="account-menu-meter" id="account-credits-meter" role="img" aria-label="AI credit usage is not tracked"><i></i></div>
-        <p class="account-menu-note">Premium checkout is not connected, and Trexel PDF does not currently track an AI credit balance.</p>
+        <div class="account-menu-row"><span>AI credits</span><strong id="account-credits-value">Loading…</strong></div>
         <hr>
         <button class="account-menu-item" id="account-logout" type="button">Log out</button>
         <p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p>
@@ -2059,7 +2054,7 @@ function syncAccountMenuLocation(){
     destination.insertBefore(accountWrap,editorAccountNext);
   }else destination.append(accountWrap);
 }
-let accountAuth=null,accountMenuBusy=false;
+let accountAuth=null,accountMenuBusy=false,aiCreditsRequestId=0;
 let snapshotCloudDatabase=null,snapshotCloudStorage=null,snapshotCloudUser=null,snapshotCloudSyncPromise=null,snapshotCloudSyncTimer=0,snapshotCloudStatusMessage="",snapshotCloudStatusError=false,snapshotCloudDatabaseError="",snapshotCloudStorageError="",snapshotCloudQuota=null;
 let cloudDocuments=[],cloudDocumentQuota=null,cloudDocumentsLoading=false,cloudDocumentsError="";
 let localRecentPdfs=[];
@@ -2071,8 +2066,38 @@ function setAccountMenuOpen(open){
   accountTrigger.setAttribute("aria-expanded",String(open));
   if(editorHeader)editorHeader.classList.toggle("account-menu-open",open);
 }
+async function ensureAiCreditBalance(user){
+  if(!snapshotCloudDatabase)throw new Error(snapshotCloudDatabaseError||"Firebase Realtime Database is unavailable.");
+  if(!user||typeof user.uid!=="string"||!user.uid)throw new Error("A signed-in account is required to load AI credits.");
+  const result=await snapshotCloudDatabase.ref("aiCredits/"+user.uid).transaction(current=>{
+    if(current===null||current===undefined)return 0;
+    return;
+  },undefined,false);
+  const balance=result.snapshot&&result.snapshot.val();
+  if(balance===null||balance===undefined)throw new Error("The AI credit balance could not be initialized.");
+  if(!Number.isSafeInteger(balance)||balance<0)throw new Error("The saved AI credit balance is invalid.");
+  return balance;
+}
+async function refreshAiCreditBalance(user){
+  const requestId=++aiCreditsRequestId;
+  $("account-credits-value").textContent="Loading…";
+  try{
+    const balance=await ensureAiCreditBalance(user);
+    if(requestId!==aiCreditsRequestId||!accountAuth.currentUser||accountAuth.currentUser.uid!==user.uid)return;
+    $("account-credits-value").textContent=balance.toLocaleString();
+    $("account-menu-status").hidden=true;
+  }catch(error){
+    if(requestId!==aiCreditsRequestId||!accountAuth.currentUser||accountAuth.currentUser.uid!==user.uid)return;
+    console.error("Could not load the AI credit balance.",error);
+    $("account-credits-value").textContent="Unavailable";
+    $("account-menu-status").textContent="Could not load AI credits. "+(error&&error.message||"Please check your connection and try again.");
+    $("account-menu-status").hidden=false;
+  }
+}
 function updateSignedInAccount(user){
   if(!user){
+    aiCreditsRequestId++;
+    $("account-credits-value").textContent="—";
     accountWrap.hidden=true;
     $("start-sign-in").hidden=false;
     syncAccountMenuLocation();
@@ -2089,6 +2114,7 @@ function updateSignedInAccount(user){
   $("account-menu-email").textContent=user.email||name;
   accountTrigger.title="Signed in as "+(user.email||name);
   $("account-menu-status").hidden=true;
+  refreshAiCreditBalance(user);
   accountWrap.hidden=false;
   $("start-sign-in").hidden=true;
   syncAccountMenuLocation();
@@ -2261,6 +2287,7 @@ loginForm.addEventListener("submit",async event=>{
     if(loginSignup){
       const credential=await accountAuth.createUserWithEmailAndPassword(email,password);
       try{
+        await ensureAiCreditBalance(credential.user);
         await credential.user.sendEmailVerification();
         setLoginStatus("Account created. Check your email and verify your address before signing in.");
       }finally{await accountAuth.signOut()}
