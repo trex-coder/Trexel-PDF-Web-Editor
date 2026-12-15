@@ -206,33 +206,42 @@ dialog[open] .st{animation:up .55s cubic-bezier(.2,.8,.2,1) both;animation-delay
 /* donation dialog: simple sheet */
 @keyframes beat{0%,60%,100%{transform:scale(1)}70%{transform:scale(1.18)}80%{transform:scale(1)}90%{transform:scale(1.12)}}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-#donate .card{width:min(420px,calc(100vw - 24px));padding:32px 28px 24px;text-align:center}
+#donate .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:28px;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto;padding:32px;text-align:center}
 #donate .card::after{display:none}
 #donate .card::before{content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;background:radial-gradient(280px 150px at 50% 0,color-mix(in srgb,var(--ac) 24%,transparent),transparent)}
 #donate .card>*{position:relative}
-.dn-ic{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 16px;border-radius:50%;background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh);color:var(--bad)}
+#donate .card>.x{position:absolute;top:14px;right:14px}
+.dn-copy{position:relative;min-width:0}
+.dn-ic{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh);color:var(--bad)}
 .dn-ic svg{width:26px;height:26px;animation:beat 2.6s ease-in-out infinite}
 #donate h2{font-size:26px;max-width:none;margin:0 0 6px}
 #donate p.mut{font-size:15px;max-width:32ch;margin:0 auto}
-.dn-p{margin:26px 0 8px}
+.dn-p{margin:20px 0 8px}
 .dn-p .t{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:8px}
 .dn-p b{color:var(--ink);font-weight:600}
 .bar2{height:6px;border-radius:4px;background:var(--soft);overflow:hidden}
 .bar2 i{display:block;height:100%;width:42%;border-radius:4px;background:var(--ac)}
 dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
-.dn-next{text-align:left;font-size:13px;color:var(--mut);margin-bottom:24px}
-.dn-in{position:relative;margin-bottom:12px}
-.dn-in span{position:absolute;left:18px;top:50%;transform:translateY(-50%);font:700 26px var(--disp);color:var(--mut)}
-.dn-in input{width:100%;padding:14px 16px 14px 44px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:700 28px var(--disp);letter-spacing:-.02em;transition:border-color .2s,box-shadow .25s}
-.dn-in input:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px var(--acs)}
-.dn-chips{display:flex;gap:8px;margin-bottom:20px}
-.dn-chips button{flex:1;padding:9px 0;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-weight:600;font-size:15px;transition:border-color .15s,background .15s,transform .15s}
-.dn-chips button:hover{border-color:var(--ac)}.dn-chips button:active{transform:scale(.95)}
-.dn-chips button[aria-pressed="true"]{border-color:var(--ac);background:var(--acs);color:var(--ac)}
-.dn-go{width:100%}
-.dn-later{display:block;margin:14px auto 0;padding:6px 12px;border:0;background:none;color:var(--mut);font-weight:500;font-size:14px;cursor:pointer}
+.dn-qr{width:min(100%,300px);margin:0 auto;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#111;box-shadow:var(--sh)}
+.dn-qr img{display:block;width:100%;height:auto}
+.dn-upi{margin:0 auto 8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:14px}
+.dn-upi span{display:block;color:var(--mut);font-size:12px}
+.dn-upi strong{font-weight:700;overflow-wrap:anywhere}
+.dn-later{display:block;margin:8px auto 0;padding:6px 12px;border:0;background:none;color:var(--mut);font-weight:500;font-size:14px;cursor:pointer}
 .dn-later:hover{color:var(--ink)}
-@media (max-width:520px){#donate{margin:auto 0 0;max-width:100vw;width:100vw}#donate .card{width:100%;border-radius:26px 26px 0 0;border-bottom:0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:520px){
+  #donate .card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:calc(100vw - 16px);padding:34px 14px 18px;border-radius:22px}
+  .dn-ic{width:46px;height:46px;margin-bottom:8px}
+  .dn-ic svg{width:22px;height:22px}
+  #donate h2{font-size:clamp(18px,4.7vw,24px)}
+  #donate p.mut{font-size:13px}
+  .dn-p{margin-top:14px}
+  .dn-p .t{font-size:11px}
+  .dn-qr{width:100%}
+  .dn-upi{padding:7px 8px;font-size:12px}
+  .dn-upi strong{font-size:12px}
+  .dn-later{font-size:12px}
+}
 .pf{gap:8px}.pf h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pf .btn{margin-top:auto;align-self:flex-start}.pf p{margin-bottom:14px}
 .cell.w.pf{min-height:210px}
@@ -449,16 +458,17 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
 
 <dialog id="donate" aria-labelledby="dt"><div class="card">
   <button class="x" data-close type="button" aria-label="Close">×</button>
-  <div class="dn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.6 3 5.5 6.2 5.5c1.9 0 3.2 1 3.8 2.1h4c.6-1.1 1.9-2.1 3.8-2.1 3.2 0 5 3.1 3.7 6.2C19.5 16.4 12 21 12 21z" transform="translate(0 -.6)"/></svg></div>
-  <h2 id="dt">Support Trexel PDF</h2>
-  <p class="mut">Your donation keeps the free editor free and pays for new tools.</p>
-  <div class="dn-p" aria-busy="true"><div class="t"><span><b id="raised">Loading…</b> raised</span><span>Goal ₹1,00,000</span></div><div class="bar2" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading raised total"><i style="width:0%"></i></div></div>
-  <p id="donation-status" role="status" aria-live="polite" hidden></p>
-  <p class="dn-next">₹8,000 more unlocks password-protected export.</p>
-  <div class="dn-in"><span aria-hidden="true">₹</span><input id="dn" inputmode="numeric" autocomplete="off" aria-label="Donation amount in rupees" value="500"></div>
-  <div class="dn-chips" id="tiers"><button type="button" data-v="100" aria-pressed="false">₹100</button><button type="button" data-v="500" aria-pressed="true">₹500</button><button type="button" data-v="1000" aria-pressed="false">₹1,000</button><button type="button" data-v="2000" aria-pressed="false">₹2,000</button></div>
-  <button class="btn ac lg dn-go" id="dgo" type="button">Donate ₹500</button>
-  <button class="dn-later" data-close type="button">I will donate later</button>
+  <div class="dn-copy">
+    <div class="dn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.6 3 5.5 6.2 5.5c1.9 0 3.2 1 3.8 2.1h4c.6-1.1 1.9-2.1 3.8-2.1 3.2 0 5 3.1 3.7 6.2C19.5 16.4 12 21 12 21z" transform="translate(0 -.6)"/></svg></div>
+    <h2 id="dt">Support Trexel PDF</h2>
+    <p class="mut">Your donation helps keep Trexel PDF free and supports new tools.</p>
+    <div class="dn-p" aria-busy="true"><div class="t"><span><b id="raised">Loading…</b> raised</span><span>Goal ₹1,00,000</span></div><div class="bar2" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading raised total"><i style="width:0%"></i></div></div>
+    <p id="donation-status" role="status" aria-live="polite" hidden></p>
+    <p class="dn-upi"><span>UPI ID</span><strong>gauravgogoi@fam</strong></p>
+    <p class="mut">Thank you for supporting the project!</p>
+    <button class="dn-later" data-close type="button">I will donate later</button>
+  </div>
+  <div class="dn-qr"><img src="Asset/donation-upi-qr.png" alt="UPI payment QR for Itz Trex, UPI ID gauravgogoi@fam" width="600" height="600"></div>
 </div></dialog>
 <dialog id="pdlg" aria-labelledby="pt"><div class="card" style="display:block;width:min(480px,calc(100vw - 24px));padding:28px">
   <button class="x" data-close type="button" aria-label="Close">×</button>
@@ -497,11 +507,6 @@ document.querySelectorAll("[data-toast]").forEach(b=>b.onclick=()=>{toast.textCo
 $("#lp").addEventListener("input",e=>{const v=e.target.value;let l=0;
   if(v.length>=8)l++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))l++;if(/\d/.test(v))l++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)l++;
   if(v&&!l)l=1;$("#tx-meter").dataset.l=l});
-/* donation tiers */
-const dn=$("#dn"),dgo=$("#dgo"),tb=document.querySelectorAll("#tiers button");
-const nf=new Intl.NumberFormat("en-IN"),inr=n=>"₹"+nf.format(n);
-const setAmt=v=>{const n=Math.min(500000,parseInt(String(v).replace(/\D/g,""),10)||0);dn.value=n?nf.format(n):"";dgo.textContent=n?"Donate "+inr(n):"Enter an amount";dgo.disabled=!n;tb.forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.v===n)))};
-dn.addEventListener("input",()=>setAmt(dn.value));tb.forEach(b=>b.onclick=()=>setAmt(b.dataset.v));
 /* hero demo: one orchestrated edit */
 const tot=$("#total"),tv=$("#tv"),chip=$("#chipt");let timers=[];
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -518,13 +523,8 @@ function run(){
   at(3000,()=>{tot.className="total done";chip.textContent="Text replaced"});
 }
 $("#replay").onclick=run;run();
-setAmt(500);
 /* staggered dialog content */
-document.querySelectorAll("#ldlg .lm>*,#donate .card>*:not(.x)").forEach((e,i,a)=>{e.classList.add("st");e.style.setProperty("--i",e.closest("#donate")?i:i)});
-/* count-up */
-function countUp(){const el=$("#raised");if(reduce)return;const t0=performance.now();
-  (function f(t){const k=Math.min(1,(t-t0-350)/1300);if(k<0){el.textContent=inr(0);return requestAnimationFrame(f)}
-    el.textContent=inr(Math.round(42000*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(t0)}
+document.querySelectorAll("#ldlg .lm>*").forEach((e,i)=>{e.classList.add("st");e.style.setProperty("--i",i)});
 /* tool explorer */
 const tabs=[...document.querySelectorAll(".tl6 button")],scs=[...document.querySelectorAll(".sc")];
 const pick=i=>{tabs.forEach((t,k)=>{t.setAttribute("aria-selected",String(k===i));t.tabIndex=k===i?0:-1});scs.forEach((c,k)=>c.classList.toggle("on",k===i))};
@@ -568,12 +568,10 @@ const inr=n=>"₹"+new Intl.NumberFormat("en-IN").format(n);
 /* Dialog helpers */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
   const owner=b.closest("dialog");
-  if(owner.id==="ldlg")cancelPendingDonation();
   owner.close();
 });
 ["donate","pdlg","ldlg"].forEach(i=>$(i).addEventListener("click",e=>{
   if(e.target===e.currentTarget){
-    if(e.currentTarget.id==="ldlg")cancelPendingDonation();
     e.currentTarget.close();
   }
 }));
@@ -581,21 +579,7 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
 /* Donation dialog */
 const dlg=$("donate");
 const donationToast=$("donation-status");
-let donationToastTimer=null,razorpayScriptReady=null,donationCheckoutBusy=false,donationCheckoutReady=false,donationCheckoutGeneration=0,donationCheckoutController=null,activeRazorpayCheckout=null,closingDonationForCheckout=false;
-dlg.addEventListener("close",()=>{
-  clearTimeout(donationToastTimer);donationToastTimer=null;donationToast.hidden=true;
-  if(closingDonationForCheckout)return;
-  const checkoutWasReady=donationCheckoutReady;
-  donationCheckoutReady=false;
-  donationCheckoutGeneration++;
-  if(donationCheckoutController){donationCheckoutController.abort();donationCheckoutController=null}
-  setDonationCheckoutBusy(false);
-  if(activeRazorpayCheckout){
-    const checkout=activeRazorpayCheckout;
-    activeRazorpayCheckout=null;
-    if(!checkoutWasReady)checkout.close();
-  }
-});
+dlg.addEventListener("close",()=>{donationToast.hidden=true});
 function renderRaisedTotal(total){
   const goal=100000,pct=Math.min(100,Math.round(total/goal*100));
   $("raised").textContent=inr(total);
@@ -629,193 +613,7 @@ async function openDlg(){
   if(!dlg.open)dlg.showModal();
   loadRaisedTotal();
 }
-function showDonationCheckoutNote(text){
-  const toast=dlg.open?$("donation-status"):$("#toast");
-  toast.textContent=text;
-  if(dlg.open)toast.hidden=false;
-  else toast.classList.add("on");
-  clearTimeout(donationToastTimer);
-  donationToastTimer=setTimeout(()=>{
-    if(dlg.open)toast.hidden=true;
-    else toast.classList.remove("on");
-  },6000);
-}
-function setDonationCheckoutBusy(busy){
-  donationCheckoutBusy=busy;
-  $("dgo").disabled=busy;
-  if(busy)$("dgo").textContent="Preparing secure checkout…";
-}
-function loadRazorpayScript(){
-  if(window.Razorpay)return Promise.resolve();
-  if(razorpayScriptReady)return razorpayScriptReady;
-  razorpayScriptReady=new Promise((resolve,reject)=>{
-    const script=document.createElement("script");
-    script.src="https://checkout.razorpay.com/v1/checkout.js";
-    script.async=true;
-    script.onload=()=>window.Razorpay?resolve():reject(new Error("Razorpay checkout did not load."));
-    script.onerror=()=>reject(new Error("Could not load Razorpay checkout. Check your connection and try again."));
-    document.head.appendChild(script);
-  }).catch(error=>{razorpayScriptReady=null;throw error});
-  return razorpayScriptReady;
-}
-async function postDonationApi(url,body,token,signal){
-  const response=await fetch(url,{
-    method:"POST",
-    headers:{"Accept":"application/json","Content-Type":"application/json","Authorization":"Bearer "+token},
-    body:JSON.stringify(body),
-    signal
-  });
-  let data;
-  try{data=await response.json()}catch(error){throw new Error("The payment service returned an unreadable response.")}
-  if(!response.ok)throw new Error(data&&data.error&&data.error.message||"The payment service could not complete the request.");
-  return data;
-}
-async function startRazorpayCheckout(amount,user){
-  if(donationCheckoutBusy)return;
-  if(!Number.isSafeInteger(amount)||amount<1||!user||!user.emailVerified){
-    showDonationCheckoutNote("A verified sign-in and a valid donation amount are required.");
-    return;
-  }
-  const generation=++donationCheckoutGeneration;
-  setDonationCheckoutBusy(true);
-  showDonationCheckoutNote("Preparing secure checkout…");
-  try{
-    if(!dlg.open)await openDlg();
-    if(generation!==donationCheckoutGeneration)return;
-
-    setDonationCheckoutBusy(true);
-    showDonationCheckoutNote("Preparing secure checkout…");
-    $("dn").value=new Intl.NumberFormat("en-IN").format(amount);
-    await loadRazorpayScript();
-    if(generation!==donationCheckoutGeneration)return;
-    const token=await user.getIdToken();
-    if(generation!==donationCheckoutGeneration)return;
-    const controller=new AbortController();
-    donationCheckoutController=controller;
-    const requestTimeout=setTimeout(()=>controller.abort(),20000);
-    let order;
-    try{
-      order=await postDonationApi("/api/donation-order",{amount},token,controller.signal);
-    }finally{
-      clearTimeout(requestTimeout);
-      if(donationCheckoutController===controller)donationCheckoutController=null;
-    }
-    if(generation!==donationCheckoutGeneration)return;
-    if(!order||typeof order.keyId!=="string"||typeof order.orderId!=="string"||
-       !Number.isSafeInteger(order.amount)||order.amount!==amount*100||order.currency!=="INR"){
-      throw new Error("The payment service returned an invalid order.");
-    }
-
-    let paymentResponseReceived=false;
-    const checkout=new window.Razorpay({
-      key:order.keyId,
-      amount:order.amount,
-      currency:order.currency,
-      name:"Trexel PDF",
-      description:"Donation",
-      order_id:order.orderId,
-      prefill:{email:user.email||""},
-      theme:{
-        color:getComputedStyle(root).getPropertyValue("--ac").trim()||"#0969da",
-        backdrop_color:"#0a0e1a"
-      },
-      handler:async function(payment){
-        paymentResponseReceived=true;
-        activeRazorpayCheckout=null;
-        showDonationCheckoutNote("Confirming your payment securely…");
-        try{
-          const result=await postDonationApi("/api/donation-verify",payment,await user.getIdToken());
-          if(!result||result.verified!==true||!Number.isSafeInteger(result.raisedTotal)||result.raisedTotal<0){
-            throw new Error("The payment service returned an invalid confirmation.");
-          }
-          await loadRaisedTotal();
-          showDonationCheckoutNote("Thank you for your donation of "+inr(amount)+".");
-        }catch(error){
-          console.error("Could not confirm the Razorpay payment.",error);
-          showDonationCheckoutNote("Your payment may have succeeded, but we couldn’t confirm it yet. Please check again before retrying.");
-        }finally{setDonationCheckoutBusy(false)}
-      },
-      modal:{
-        backdropclose:false,
-        ondismiss:function(){
-          activeRazorpayCheckout=null;
-          if(!paymentResponseReceived){
-            showDonationCheckoutNote("Checkout was closed. If you completed payment, please wait for confirmation before trying again.");
-            setDonationCheckoutBusy(false);
-          }
-        }
-      }
-    });
-    activeRazorpayCheckout=checkout;
-    checkout.on("payment.failed",function(){
-      paymentResponseReceived=true;
-      activeRazorpayCheckout=null;
-      donationCheckoutReady=false;
-      showDonationCheckoutNote("Payment was not completed. You can try another available method.");
-      setDonationCheckoutBusy(false);
-    });
-    donationCheckoutReady=true;
-    setDonationCheckoutBusy(false);
-    $("dgo").textContent="Continue to secure checkout";
-    showDonationCheckoutNote("Your checkout is ready. Continue to open Razorpay.");
-  }catch(error){
-    closingDonationForCheckout=false;
-    donationCheckoutReady=false;
-    if(generation!==donationCheckoutGeneration)return;
-    activeRazorpayCheckout=null;
-    console.error("Could not start Razorpay donation checkout.",error);
-    showDonationCheckoutNote(error&&error.name==="AbortError"
-      ?"The payment service took too long. Please try again."
-      :error&&error.message||"Could not start payment checkout. Please try again.");
-    setDonationCheckoutBusy(false);
-  }
-}
-async function handleDonation(amount){
-  if(!Number.isSafeInteger(amount)||amount<1){
-    showDonationCheckoutNote("Enter a valid whole-number donation amount.");
-    return;
-  }
-  try{
-    const auth=await loadFirebaseAuth();
-    if(typeof auth.authStateReady==="function")await auth.authStateReady();
-    const user=auth.currentUser;
-    if(user&&user.emailVerified){
-      await startRazorpayCheckout(amount,user);
-      return;
-    }
-    pendingDonation=true;pendingDonationAmount=amount;pendingEditorUrl="";redirectAfterAuth=false;authPurpose="donation";
-    dlg.close();
-    if(user){
-      await showVerificationDialog(user);
-      return;
-    }
-    signup=false;lmode();loginStatus("Sign in with a verified email to continue with your donation.");ldlg.showModal();
-  }catch(error){
-    console.error("Could not verify sign-in before donation.",error);
-    showDonationCheckoutNote("Could not check your sign-in. Please try again.");
-  }
-}
 document.querySelectorAll(".dbtn").forEach(b=>b.onclick=openDlg);
-$("dgo").addEventListener("click",()=>{
-  if(donationCheckoutReady&&activeRazorpayCheckout){
-    const checkout=activeRazorpayCheckout;
-    donationCheckoutReady=false;
-    if(dlg.open){
-      closingDonationForCheckout=true;
-      dlg.addEventListener("close",()=>{closingDonationForCheckout=false},{once:true});
-      dlg.close();
-    }
-    try{checkout.open()}
-    catch(error){
-      activeRazorpayCheckout=null;
-      console.error("Could not open Razorpay donation checkout.",error);
-      showDonationCheckoutNote("Could not open secure checkout. Please try again.");
-      setDonationCheckoutBusy(false);
-    }
-    return;
-  }
-  handleDonation(parseInt($("dn").value.replace(/\D/g,""),10));
-});
 
 /* Premium confirmation */
 const pdlg=$("pdlg"),paygo=$("paygo");
@@ -826,16 +624,12 @@ $("pcancel").onclick=()=>pdlg.close();
 
 /* Firebase login */
 const ldlg=$("ldlg"),lf=$("lf"),lnote=$("lnote");
-let signup=false,authBusy=false,pendingEditorUrl="",redirectAfterAuth=false,pendingDonation=false,pendingDonationAmount=0,authPurpose="editor",firebaseAuth=null,firebaseReady=null,loginContinuationBusy=false;
-function cancelPendingDonation(){
-  if(!pendingDonation)return;
-  pendingDonation=false;pendingDonationAmount=0;authPurpose="editor";
-}
+let signup=false,authBusy=false,pendingEditorUrl="",redirectAfterAuth=false,firebaseAuth=null,firebaseReady=null,loginContinuationBusy=false;
 const vdlg=$("vdlg"),verifySlot=$("verify-dialog-slot");
 let verifyDialogReady=null,verificationTimer=null,verificationCheckBusy=false,authObserverAttached=false;
 function lmode(){
-  $("tx-title").textContent=signup?(authPurpose==="donation"?"Create an account to donate":"Create your Trexel PDF account"):(authPurpose==="donation"?"Sign in to donate":"Sign in to open your PDF");
-  $("tx-purpose").textContent=authPurpose==="donation"?"Sign in with a verified email to make a donation.":"Sign in to open and edit your files.";
+  $("tx-title").textContent=signup?"Create your Trexel PDF account":"Sign in to open your PDF";
+  $("tx-purpose").textContent="Sign in to open and edit your files.";
   $("lsub-label").textContent=signup?"Create account":"Sign in";$("ltog").textContent=signup?"Sign in":"Create an account";
   $("lq").textContent=signup?"Already have an account?":"New to Trexel PDF?";$("lp").autocomplete=signup?"new-password":"current-password";
   $("tx-meter").hidden=!signup;
@@ -893,7 +687,6 @@ function stopVerificationPolling(){
   if(verificationTimer){clearInterval(verificationTimer);verificationTimer=null}
   verificationCheckBusy=false;
 }
-ldlg.addEventListener("cancel",cancelPendingDonation);
 let accountMenuBusy=false;
 function setAccountMenuOpen(open){
   $("account-menu").hidden=!open;
@@ -956,7 +749,7 @@ async function checkEmailVerification(){
     const currentUser=firebaseAuth.currentUser;
     if(currentUser&&currentUser.emailVerified){
       hideVerificationDialog();
-      if(redirectAfterAuth||pendingDonation)await finishFirebaseLogin();
+      if(redirectAfterAuth)await finishFirebaseLogin();
     }
   }catch(error){
     console.error("Could not refresh the email verification status.",error);
@@ -979,7 +772,7 @@ async function onFirebaseAuthStateChanged(user){
     return;
   }
   hideVerificationDialog();
-  if(redirectAfterAuth||pendingDonation)await finishFirebaseLogin();
+  if(redirectAfterAuth)await finishFirebaseLogin();
 }
 function watchFirebaseAuth(auth){
   if(authObserverAttached)return;
@@ -1001,8 +794,6 @@ async function leaveUnverifiedAccount(changeEmail){
     pendingEditorUrl="";redirectAfterAuth=false;
     if(changeEmail){
       signup=true;lmode();loginStatus("");ldlg.showModal();
-    }else{
-      pendingDonation=false;pendingDonationAmount=0;authPurpose="editor";
     }
   }catch(error){verificationStatus(authError(error),true)}
 }
@@ -1035,13 +826,6 @@ async function finishFirebaseLogin(){
     }
     hideVerificationDialog();
     ldlg.close();
-    if(pendingDonation){
-      const amount=pendingDonationAmount;
-      pendingDonation=false;pendingDonationAmount=0;authPurpose="editor";
-      pendingEditorUrl="";redirectAfterAuth=false;
-      await startRazorpayCheckout(amount,firebaseAuth.currentUser);
-      return;
-    }
     const destination=pendingEditorUrl||"PDF%20editorView.html";
     pendingEditorUrl="";
     if(redirectAfterAuth)location.href=destination;
@@ -1049,7 +833,7 @@ async function finishFirebaseLogin(){
   }finally{loginContinuationBusy=false}
 }
 async function openEditorWithLogin(url){
-  signup=false;authPurpose="editor";pendingEditorUrl=url;redirectAfterAuth=true;lmode();
+  signup=false;pendingEditorUrl=url;redirectAfterAuth=true;lmode();
   try{
     const auth=await loadFirebaseAuth();
     if(auth.currentUser){await finishFirebaseLogin();return}
