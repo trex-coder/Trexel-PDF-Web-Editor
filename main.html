@@ -242,6 +242,69 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
   .dn-upi strong{font-size:12px}
   .dn-later{font-size:12px}
 }
+/* account management */
+#account-management{width:min(1280px,90vw);height:min(900px,88svh);max-width:calc(100vw - 32px);max-height:calc(100svh - 32px);padding:0;overflow:hidden;border:0;border-radius:26px;background:transparent}
+#account-management .am-card{position:relative;width:100%;height:100%;overflow-y:auto;padding:36px 40px;background:var(--surf);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);font-size:19px;line-height:1.6}
+#account-management .am-card>.x{z-index:2}
+#am-password-form[hidden]{display:none}
+.am-head{display:flex;align-items:center;gap:18px;padding-right:52px}
+.am-avatar{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:50%;background:var(--acs);color:var(--ac);font:700 30px var(--disp)}
+.am-identity{flex:1;min-width:0}
+.am-identity h2{font-size:36px;max-width:none;margin:0}
+.am-identity p{color:var(--mut);font-size:18px;overflow-wrap:anywhere}
+.am-tabs{display:flex;gap:30px;margin-top:36px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.am-tabs::-webkit-scrollbar{display:none}
+.am-tabs button{position:relative;flex:none;padding:0 0 15px;border:0;background:none;color:var(--mut);font-size:18px;font-weight:500;cursor:pointer}
+.am-tabs button[aria-selected="true"]{color:var(--ink);font-weight:600}
+.am-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ac)}
+.am-panel{padding:34px 0}
+.am-panel[hidden]{display:none}
+.am-panel h3{margin:0 0 8px;font:700 28px var(--disp)}
+.am-panel>p{margin:0 0 26px;color:var(--mut);font-size:19px}
+.am-fields{display:grid;gap:22px}
+.am-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.am-field{display:grid;gap:8px}
+.am-field label{font-size:18px;font-weight:600}
+.am-field input{width:100%;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);font:inherit;font-size:20px}
+.am-field input[readonly]{background:var(--soft);color:var(--mut)}
+.am-card .btn{padding:14px 24px;font-size:18px}
+.am-card .btn.sm{padding:10px 16px;font-size:16px}
+.am-actions{display:flex;justify-content:flex-end;gap:14px;margin-top:24px}
+.am-status{margin:0 0 20px;padding:13px 16px;border-radius:12px;background:var(--soft);color:var(--mut);font-size:16px}
+.am-status[data-error="true"]{background:var(--bads);color:var(--bad)}
+.am-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0;border-top:1px solid var(--line)}
+.am-row:first-of-type{border-top:0}
+.am-row p{margin:0;color:var(--mut);font-size:18px}
+.am-row b{display:block;color:var(--ink);font-size:20px;font-weight:600}
+.am-plan{padding:24px;border:1px solid var(--ac);border-radius:18px;background:var(--soft)}
+.am-plan b{font:700 24px var(--disp)}
+.am-plan p{margin:8px 0 0;color:var(--mut);font-size:18px}
+.am-delete{margin-top:32px;padding-top:26px;border-top:1px solid var(--line)}
+.am-delete h3{color:var(--bad)}
+.am-delete p{margin:0 0 18px;color:var(--mut);font-size:18px}
+.am-delete .btn.danger,#am-delete-dialog .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.am-delete .btn.danger:hover,#am-delete-dialog .btn.danger:hover{border-color:var(--bad);background:var(--bads)}
+#am-delete-dialog .btn.danger.fill{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (max-width:520px){
+  #account-management{width:calc(100vw - 16px);height:calc(100svh - 16px);max-width:calc(100vw - 16px);max-height:calc(100svh - 16px)}
+  #account-management .am-card{padding:24px 18px;font-size:16px}
+  .am-head{gap:10px}
+  .am-avatar{width:48px;height:48px;font-size:20px}
+  .am-identity h2{font-size:23px}
+  .am-identity p{font-size:14px}
+  .am-tabs{gap:18px;margin-top:26px}
+  .am-tabs button{font-size:15px}
+  .am-panel{padding:24px 0}
+  .am-panel h3{font-size:22px}
+  .am-panel>p,.am-row p,.am-delete p{font-size:16px}
+  .am-field label{font-size:15px}
+  .am-field input{font-size:16px;padding:12px 14px}
+  .am-card .btn{padding:10px 16px;font-size:15px}
+  .am-card .btn.sm{padding:8px 12px;font-size:14px}
+  .am-row{padding:17px 0}
+  .am-plan{padding:18px}
+  .am-two{grid-template-columns:1fr}
+}
 .pf{gap:8px}.pf h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pf .btn{margin-top:auto;align-self:flex-start}.pf p{margin-bottom:14px}
 .cell.w.pf{min-height:210px}
@@ -351,7 +414,7 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
     <a class="btn pri sm openpdf" id="sign-in-trigger" href="PDF%20editorView.html">Sign in</a>
     <div class="account-menu-wrap" id="account-menu-wrap" hidden>
       <button class="btn account-trigger" id="account-trigger" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu"><span class="account-avatar" id="account-avatar" aria-hidden="true">A</span></button>
-      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden><div class="account-menu-email" id="account-menu-email"></div><a class="account-menu-item" id="account-manage" href="Account%20%E2%80%93%20Trexel%20PDF.html" role="menuitem">Account management</a><button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button><p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p></div>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden><div class="account-menu-email" id="account-menu-email"></div><button class="account-menu-item" id="account-manage" type="button" role="menuitem">Account management</button><button class="account-menu-item" id="account-logout" type="button" role="menuitem">Log out</button><p class="account-menu-status" id="account-menu-status" role="status" aria-live="polite" hidden></p></div>
     </div>
   </div>
 </div></header>
@@ -468,6 +531,79 @@ dialog[open] .bar2 i{animation:fill 1.2s cubic-bezier(.2,.8,.2,1) .4s both}
   </div>
   <div class="dn-qr"><img src="Asset/donation-upi-qr.png" alt="UPI payment QR for Itz Trex, UPI ID gauravgogoi@fam" width="600" height="600"></div>
 </div></dialog>
+<dialog id="account-management" aria-labelledby="am-title"><div class="am-card">
+  <button class="x" data-close type="button" aria-label="Close account management">×</button>
+  <div class="am-head">
+    <div class="am-avatar" id="am-avatar" aria-hidden="true">A</div>
+    <div class="am-identity"><h2 id="am-title">Account management</h2><p id="am-email"></p></div>
+  </div>
+  <p class="am-status" id="am-status" role="status" aria-live="polite" hidden></p>
+  <div class="am-tabs" role="tablist" aria-label="Account management sections">
+    <button type="button" role="tab" id="am-tab-profile" aria-controls="am-panel-profile" aria-selected="true" tabindex="0" data-am-tab="profile">Profile</button>
+    <button type="button" role="tab" id="am-tab-security" aria-controls="am-panel-security" aria-selected="false" tabindex="-1" data-am-tab="security">Security</button>
+    <button type="button" role="tab" id="am-tab-plan" aria-controls="am-panel-plan" aria-selected="false" tabindex="-1" data-am-tab="plan">Plan</button>
+    <button type="button" role="tab" id="am-tab-editor" aria-controls="am-panel-editor" aria-selected="false" tabindex="-1" data-am-tab="editor">Editor</button>
+    <button type="button" role="tab" id="am-tab-data" aria-controls="am-panel-data" aria-selected="false" tabindex="-1" data-am-tab="data">Data</button>
+  </div>
+  <section class="am-panel" id="am-panel-profile" role="tabpanel" aria-labelledby="am-tab-profile">
+    <h3>Profile</h3><p>Your name appears on signatures you add.</p>
+    <form id="am-profile-form" class="am-fields">
+      <div class="am-two">
+        <div class="am-field"><label for="am-first">First name</label><input id="am-first" autocomplete="given-name" required></div>
+        <div class="am-field"><label for="am-last">Last name</label><input id="am-last" autocomplete="family-name"></div>
+      </div>
+      <div class="am-field"><label for="am-email-field">Email</label><input id="am-email-field" type="email" readonly><span class="mut" id="am-email-verification"></span></div>
+      <div class="am-actions"><button class="btn pri" type="submit">Save changes</button></div>
+    </form>
+  </section>
+  <section class="am-panel" id="am-panel-security" role="tabpanel" aria-labelledby="am-tab-security" hidden>
+    <h3>Sign-in methods</h3>
+    <div class="am-row"><p><b>Email and password</b><span id="am-email-provider"></span></p><span id="am-email-provider-status"></span></div>
+    <div class="am-row"><p><b>Google</b><span id="am-google-provider"></span></p><button class="btn sm" id="am-link-google" type="button">Link Google</button></div>
+    <div class="am-row"><p><b>GitHub</b><span>Not connected on Trexel PDF yet.</span></p><span>Unavailable</span></div>
+    <form id="am-password-form" class="am-fields" novalidate hidden>
+      <h3>Change password</h3>
+      <div class="am-field"><label for="am-current-password">Current password</label><input id="am-current-password" type="password" autocomplete="current-password"></div>
+      <div class="am-two">
+        <div class="am-field"><label for="am-new-password">New password</label><input id="am-new-password" type="password" autocomplete="new-password"></div>
+        <div class="am-field"><label for="am-confirm-password">Confirm new password</label><input id="am-confirm-password" type="password" autocomplete="new-password"></div>
+      </div>
+      <p class="am-status" id="am-password-status" role="status" aria-live="polite" hidden></p>
+      <div class="am-actions"><button class="btn pri" type="submit">Update password</button></div>
+    </form>
+  </section>
+  <section class="am-panel" id="am-panel-plan" role="tabpanel" aria-labelledby="am-tab-plan" hidden>
+    <h3>Plan and billing</h3>
+    <div class="am-fields">
+      <div class="am-plan"><b>Free <span class="soon">Current plan</span></b><p>Free editor tools are available. No payment method is saved.</p></div>
+      <div class="am-row"><p><b>Premium</b><span>Coming soon. Checkout is not connected.</span></p></div>
+      <div class="am-row"><p><b>Billing</b><span>No invoices or payment methods.</span></p></div>
+    </div>
+  </section>
+  <section class="am-panel" id="am-panel-editor" role="tabpanel" aria-labelledby="am-tab-editor" hidden>
+    <h3>Editor</h3><p>Theme is shared with the website. Other editor preferences are managed in the editor.</p>
+    <div class="am-actions"><button class="btn" id="am-theme-toggle" type="button">Switch theme</button><a class="btn ac openpdf" href="PDF%20editorView.html">Open the editor</a></div>
+  </section>
+  <section class="am-panel" id="am-panel-data" role="tabpanel" aria-labelledby="am-tab-data" hidden>
+    <h3>Your data</h3><p>PDFs are edited in your browser and are not uploaded to a server.</p>
+    <div class="am-row"><p><b>Download account data</b><span>Profile details as a JSON file.</span></p><button class="btn sm" id="am-export-data" type="button">Download</button></div>
+    <div class="am-delete">
+      <h3>Delete account</h3>
+      <p>Permanently removes your account. This cannot be undone; you may need to sign in again before confirming.</p>
+      <button class="btn danger" id="am-delete-open" type="button">Delete account</button>
+    </div>
+  </section>
+</div></dialog>
+<dialog id="am-delete-dialog" aria-labelledby="am-delete-title"><div class="card" style="display:block;width:min(480px,calc(100vw - 24px));padding:28px">
+  <button class="x" data-close type="button" aria-label="Close">×</button>
+  <h2 id="am-delete-title" style="font-size:26px;margin:0 40px 12px 0">Delete your account?</h2>
+  <p class="mut">Type <b>DELETE</b> to confirm. You will be signed out everywhere.</p>
+  <form id="am-delete-form" novalidate style="margin-top:18px;display:grid;gap:14px">
+    <div class="am-field"><label for="am-delete-input">Confirmation</label><input id="am-delete-input" autocomplete="off" placeholder="DELETE"></div>
+    <p class="am-status" id="am-delete-status" role="status" aria-live="polite" hidden></p>
+    <div class="am-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger fill" id="am-delete-confirm" type="submit" disabled>Delete account</button></div>
+  </form>
+</div></dialog>
 <dialog id="pdlg" aria-labelledby="pt"><div class="card" style="display:block;width:min(480px,calc(100vw - 24px));padding:28px">
   <button class="x" data-close type="button" aria-label="Close">×</button>
   <h2 id="pt" style="font-size:26px;margin:0 40px 12px 0">Premium is coming soon</h2>
@@ -568,7 +704,7 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
   const owner=b.closest("dialog");
   owner.close();
 });
-["donate","pdlg","ldlg"].forEach(i=>$(i).addEventListener("click",e=>{
+["donate","account-management","am-delete-dialog","pdlg","ldlg"].forEach(i=>$(i).addEventListener("click",e=>{
   if(e.target===e.currentTarget){
     e.currentTarget.close();
   }
@@ -652,7 +788,8 @@ function authError(error){
     "auth/popup-closed-by-user":"Google sign-in was closed before it completed.",
     "auth/cancelled-popup-request":"Google sign-in was cancelled.",
     "auth/network-request-failed":"Could not reach Firebase. Check your connection.",
-    "auth/popup-blocked":"Your browser blocked the Google sign-in popup. Allow popups and try again."
+    "auth/popup-blocked":"Your browser blocked the Google sign-in popup. Allow popups and try again.",
+    "auth/requires-recent-login":"For your security, sign out and sign in again before trying this action."
   };
   return messages[code]||error&&error.message||"Authentication failed. Please try again.";
 }
@@ -706,6 +843,152 @@ function updateSignedInAccount(user){
   $("account-menu-status").hidden=true;
   $("account-menu-wrap").hidden=false;
 }
+$("account-manage").addEventListener("click",()=>{
+  setAccountMenuOpen(false);
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  if(!user){
+    signup=false;lmode();loginStatus("Sign in to manage your account.");ldlg.showModal();
+    return;
+  }
+  const email=String(user.email||"").trim();
+  const name=String(user.displayName||"").trim();
+  const nameParts=name.split(/\s+/).filter(Boolean);
+  const providers=(user.providerData||[]).map(provider=>provider.providerId);
+  const hasPassword=providers.includes("password");
+  $("am-avatar").textContent=Array.from(email||name||"A")[0].toUpperCase();
+  $("am-email").textContent=email||"Signed-in account";
+  $("am-first").value=nameParts.shift()||"";
+  $("am-last").value=nameParts.join(" ");
+  $("am-email-field").value=email;
+  $("am-email-verification").textContent=user.emailVerified?"Email verified":"Email not verified";
+  $("am-email-provider").textContent=hasPassword?"Connected":"Not connected";
+  $("am-email-provider-status").textContent=hasPassword?"Available":"";
+  $("am-google-provider").textContent=providers.includes("google.com")?"Connected":"Not connected";
+  $("am-link-google").textContent=providers.includes("google.com")?"Google linked":"Link Google";
+  $("am-link-google").disabled=providers.includes("google.com");
+  $("am-password-form").hidden=!hasPassword;
+  $("am-password-status").hidden=true;
+  $("am-password-status").removeAttribute("data-error");
+  $("am-status").hidden=true;
+  $("am-status").removeAttribute("data-error");
+  if(!$("account-management").open)$("account-management").showModal();
+});
+const accountTabs=Array.from(document.querySelectorAll("[data-am-tab]"));
+function selectAccountTab(tab){
+  accountTabs.forEach(button=>{
+    const active=button===tab;
+    button.setAttribute("aria-selected",String(active));
+    button.tabIndex=active?0:-1;
+    $(button.getAttribute("aria-controls")).hidden=!active;
+  });
+}
+accountTabs.forEach((tab,index)=>{
+  tab.addEventListener("click",()=>selectAccountTab(tab));
+  tab.addEventListener("keydown",event=>{
+    if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+    event.preventDefault();
+    const next=(index+(event.key==="ArrowRight"?1:-1)+accountTabs.length)%accountTabs.length;
+    accountTabs[next].focus();selectAccountTab(accountTabs[next]);
+  });
+});
+$("am-profile-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  if(!user){$("am-status").textContent="Please sign in again to update your profile.";$("am-status").dataset.error="true";$("am-status").hidden=false;return}
+  const displayName=[$("am-first").value.trim(),$("am-last").value.trim()].filter(Boolean).join(" ");
+  try{
+    await user.updateProfile({displayName});
+    updateSignedInAccount(user);
+    $("am-status").textContent="Profile updated.";
+    $("am-status").removeAttribute("data-error");
+  }catch(error){
+    console.error("Could not update the account profile.",error);
+    $("am-status").textContent=authError(error);
+    $("am-status").dataset.error="true";
+  }
+  $("am-status").hidden=false;
+});
+$("am-link-google").addEventListener("click",async()=>{
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  if(!user){$("am-status").textContent="Please sign in again to link Google.";$("am-status").dataset.error="true";$("am-status").hidden=false;return}
+  $("am-link-google").disabled=true;
+  try{
+    await user.linkWithPopup(new firebase.auth.GoogleAuthProvider());
+    $("am-google-provider").textContent="Connected";
+    $("am-link-google").textContent="Google linked";
+    $("am-status").textContent="Google sign-in linked.";
+    $("am-status").removeAttribute("data-error");
+  }catch(error){
+    console.error("Could not link Google sign-in.",error);
+    $("am-status").textContent=authError(error);
+    $("am-status").dataset.error="true";
+    $("am-link-google").disabled=false;
+  }
+  $("am-status").hidden=false;
+});
+$("am-password-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  const currentPassword=$("am-current-password").value;
+  const newPassword=$("am-new-password").value;
+  const confirmPassword=$("am-confirm-password").value;
+  const status=$("am-password-status");
+  status.hidden=false;
+  status.removeAttribute("data-error");
+  if(!user||!user.email){status.textContent="Please sign in again to change your password.";status.dataset.error="true";return}
+  if(newPassword.length<6){status.textContent="Use a password with at least 6 characters.";status.dataset.error="true";return}
+  if(newPassword!==confirmPassword){status.textContent="The new passwords do not match.";status.dataset.error="true";return}
+  try{
+    const credential=firebase.auth.EmailAuthProvider.credential(user.email,currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
+    $("am-password-form").reset();
+    status.textContent="Password updated.";
+    status.removeAttribute("data-error");
+  }catch(error){
+    console.error("Could not update the account password.",error);
+    status.textContent=authError(error);
+    status.dataset.error="true";
+  }
+});
+$("am-theme-toggle").addEventListener("click",()=>$("theme").click());
+$("am-export-data").addEventListener("click",()=>{
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  if(!user){$("am-status").textContent="Please sign in again to download your account data.";$("am-status").dataset.error="true";$("am-status").hidden=false;return}
+  const data={email:user.email||"",displayName:user.displayName||"",emailVerified:!!user.emailVerified,providerIds:(user.providerData||[]).map(provider=>provider.providerId)};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;link.download="trexel-pdf-account.json";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
+});
+const accountDeleteDialog=$("am-delete-dialog"),accountDeleteInput=$("am-delete-input"),accountDeleteConfirm=$("am-delete-confirm");
+$("am-delete-open").addEventListener("click",()=>{
+  accountDeleteInput.value="";accountDeleteConfirm.disabled=true;
+  $("am-delete-status").hidden=true;
+  accountDeleteDialog.showModal();accountDeleteInput.focus();
+});
+accountDeleteInput.addEventListener("input",()=>{
+  accountDeleteConfirm.disabled=accountDeleteInput.value.trim()!=="DELETE";
+});
+$("am-delete-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const user=firebaseAuth&&firebaseAuth.currentUser;
+  const status=$("am-delete-status");
+  if(accountDeleteInput.value.trim()!=="DELETE"||!user)return;
+  accountDeleteConfirm.disabled=true;
+  status.hidden=true;
+  try{
+    await user.delete();
+    accountDeleteDialog.close();
+    $("account-management").close();
+  }catch(error){
+    console.error("Could not delete the account.",error);
+    status.textContent=authError(error);
+    status.dataset.error="true";
+    status.hidden=false;
+  }finally{accountDeleteConfirm.disabled=accountDeleteInput.value.trim()!=="DELETE"}
+});
 $("account-trigger").addEventListener("click",()=>setAccountMenuOpen($("account-menu").hidden));
 $("account-menu-wrap").addEventListener("keydown",event=>{
   if(event.key==="Escape"&&!$("account-menu").hidden){
